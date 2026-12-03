@@ -1,35 +1,14 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual Environment
+build/
+dist/
 .venv/
-venv/
-ENV/
-
-# Experiments
-experiments/*.png
- experiments/*.jpg
-
-# IDE
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.env
 .idea/
 .vscode/
-*.swp
+results/smoke/
