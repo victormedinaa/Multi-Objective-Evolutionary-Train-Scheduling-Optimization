@@ -12,3 +12,6 @@ dist/
 .idea/
 .vscode/
 results/smoke/
+data/rt/
+data/static/
+nohup.out
