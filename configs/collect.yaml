@@ -1,0 +1,9 @@
+feed_url: https://gtfsrt.renfe.com/trip_updates.pb
+poll_interval_s: 60
+connect_timeout_s: 10
+read_timeout_s: 20
+max_backoff_s: 600
+max_clock_skew_s: 600
+gap_threshold_s: 180
+max_body_bytes: 20000000
+out_dir: data/rt
