@@ -1,0 +1,52 @@
+[project]
+name = "rail-resched"
+version = "0.1.0"
+description = "Multi-objective disruption rescheduling for Madrid Cercanias corridors, with NSGA-II and an exact reference front."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0,<3",
+    "pydantic>=2.7,<3",
+    "pyyaml>=6.0,<7",
+]
+
+[project.scripts]
+rail-resched = "rail_resched.cli:main"
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.100,<7",
+    "mypy>=1.10,<2",
+    "pre-commit>=3.7,<5",
+    "pytest>=8.2,<9",
+    "ruff>=0.5,<1",
+    "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rail_resched"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "PL", "RUF", "NPY", "PT"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: long-running tests excluded from the default run"]
