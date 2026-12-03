@@ -1,5 +1,9 @@
 # rail-resched
 
+[![CI](https://github.com/victormedinaa/Multi-Objective-Evolutionary-Train-Scheduling-Optimization/actions/workflows/ci.yml/badge.svg)](https://github.com/victormedinaa/Multi-Objective-Evolutionary-Train-Scheduling-Optimization/actions/workflows/ci.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
+
 Multi-objective rescheduling of Madrid Cercanias services after a delay or a blocked section, with NSGA-II compared against dispatching rules and an exact Pareto front.
 
 ## Status
@@ -34,3 +38,7 @@ uv run ruff format --check .
 uv run mypy src
 uv run pytest
 ```
+
+## Citation and license
+
+Citation metadata is in `CITATION.cff`. The code is released under the MIT license, see `LICENSE`.
