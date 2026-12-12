@@ -114,3 +114,11 @@ Consequence: on small_04, whose exact front is one point, IGD+ is in raw objecti
 Context: the planned order (FCFS, no cancellation) is on every exact front, as the only decision with `f2 = f3 = 0`. In the headline grid, runs started from random genomes found it in about half the runs.
 
 Choice: `seed_with_rules` (off in the headline) puts the FCFS and earliest-ready-first decisions in the first population. I report it as a separate ablation grid with the same seeds, so the headline stays a test of unaided search.
+
+## Union reference on medium and large instances
+
+Context: no exact front exists beyond 8 trains, so the brief asks for the union of all non-dominated points found in a grid.
+
+Choice: the union is built per grid from the algorithms in that grid. `results/union` and `results/union_seeded` therefore score against different references and their tables cannot be compared cell by cell.
+
+Consequence: in the unseeded grid the union front is almost entirely the two rule points, because no evolutionary run reached the planned order at 16 or 32 trains within 1,000 evaluations. A union reference says which algorithm found the best known points, not how far anyone is from the true front.
