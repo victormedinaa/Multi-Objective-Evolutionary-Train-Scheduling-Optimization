@@ -55,5 +55,5 @@ def main(argv: Sequence[str] | None = None) -> int:
             return run_summary(args.config, args.static_gtfs)
         return run_collector(args.config, args.max_polls)
     config = load_config(args.config)
-    write_run_metadata(config, args.out)
+    write_run_metadata(config, config.seed, args.out)
     return 0

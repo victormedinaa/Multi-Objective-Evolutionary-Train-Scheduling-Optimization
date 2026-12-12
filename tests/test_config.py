@@ -16,7 +16,9 @@ def test_smoke_config_loads() -> None:
 
 def test_unknown_field_is_rejected() -> None:
     with pytest.raises(ValidationError):
-        RunConfig.model_validate({"seed": 0, "population_size": 4, "generations": 1, "x": 1})
+        RunConfig.model_validate(
+            {"seed": 0, "search": {"max_evaluations": 4, "population_size": 2}, "x": 1}
+        )
 
 
 def test_missing_file_raises(tmp_path: Path) -> None:
@@ -28,5 +30,5 @@ def test_check_config_writes_metadata(tmp_path: Path) -> None:
     assert main(["check-config", "--config", str(SMOKE), "--out", str(tmp_path)]) == 0
     payload = json.loads((tmp_path / "run.json").read_text(encoding="utf-8"))
     assert payload["seed"] == 0
-    assert payload["config"]["population_size"] == 16
+    assert payload["config"]["search"]["population_size"] == 20
     assert "numpy" in payload["packages"]
