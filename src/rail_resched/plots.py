@@ -113,6 +113,7 @@ def convergence(
     fig, axes = plt.subplots(
         lines, columns, figsize=(3.2 * columns, 2.6 * lines), squeeze=False, sharex=True
     )
+    budget = max(float(row["evaluations"]) for row in rows)
     for ax, name in zip(axes.ravel(), instances, strict=False):
         for k, algorithm in enumerate(algorithms):
             points = [
@@ -121,17 +122,7 @@ def convergence(
                 if r["instance"] == name and r["algorithm"] == algorithm
             ]
             if points:
-                x, y = zip(*points, strict=True)
-                ax.plot(
-                    x,
-                    y,
-                    color=SERIES_COLORS[k],
-                    marker=SERIES_MARKERS[k],
-                    markersize=4,
-                    markevery=max(1, len(x) // 6),
-                    linewidth=1.5,
-                    label=algorithm,
-                )
+                _series(ax, points, k, algorithm, budget)
         ax.set_xscale("log")
         ax.set_title(name, fontsize=9, color=TEXT_COLOR, loc="left")
         _style(ax)
@@ -144,6 +135,36 @@ def convergence(
     fig.legend(handles, labels, loc="upper right", ncol=len(algorithms), fontsize=8, frameon=False)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     return _save(fig, out)
+
+
+def _series(
+    ax: Axes, points: list[tuple[float, float]], slot: int, label: str, budget: float
+) -> None:
+    """One convergence curve; a single-evaluation rule is drawn as a dotted level line."""
+    x, y = (list(values) for values in zip(*points, strict=True))
+    color, marker = SERIES_COLORS[slot], SERIES_MARKERS[slot]
+    if len(points) == 1:
+        ax.plot(
+            [x[0], budget],
+            [y[0], y[0]],
+            color=color,
+            marker=marker,
+            markersize=4,
+            linestyle=":",
+            markevery=[0],
+            label=label,
+        )
+        return
+    ax.plot(
+        x,
+        y,
+        color=color,
+        marker=marker,
+        markersize=4,
+        markevery=max(1, len(x) // 6),
+        linewidth=1.5,
+        label=label,
+    )
 
 
 def _save(fig: Figure, out: Path) -> Path:
