@@ -1,0 +1,153 @@
+"""Figures: Marey (time-distance) diagrams and convergence curves.
+
+Colours are the first categorical slots of a palette checked for colour-vision deficiency;
+every series also has its own marker, and the numbers behind each figure are in CSV files.
+"""
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import matplotlib as mpl
+
+mpl.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+from matplotlib.ticker import FuncFormatter
+from numpy.typing import NDArray
+
+from rail_resched.problem.instance import Instance
+from rail_resched.problem.simulator import simulate
+
+SERIES_COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17")
+SERIES_MARKERS = ("o", "s", "^", "D", "v", "P")
+PLANNED_COLOR = "#9c9c9c"
+TEXT_COLOR = "#333333"
+BLOCKAGE_COLOR = "#ec4647"
+MINUTES_PER_HOUR = 60
+DPI = 150
+
+
+def _clock(minutes: float, _: object = None) -> str:
+    return f"{int(minutes) // MINUTES_PER_HOUR:02d}:{int(minutes) % MINUTES_PER_HOUR:02d}"
+
+
+def _style(ax: Axes) -> None:
+    ax.grid(color="#e6e6e6", linewidth=0.6)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    ax.tick_params(colors=TEXT_COLOR, labelsize=8)
+
+
+def marey(
+    instance: Instance,
+    order: NDArray[np.int64],
+    cancelled: NDArray[np.bool_],
+    title: str,
+    out: Path,
+) -> Path:
+    """Draw the planned timetable (dashed) and one rescheduled timetable (solid).
+
+    Parameters
+    ----------
+    order, cancelled
+        One decision, shapes ``(n,)``.
+    """
+    km = np.array([station.km for station in instance.stations])
+    timetable = simulate(instance, order[None], cancelled[None])
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for train in range(instance.n_trains):
+        ax.plot(
+            _path(
+                instance.scheduled_arrival[train].astype(np.float64),
+                instance.scheduled_departure[train].astype(np.float64),
+            ),
+            np.repeat(km, 2),
+            color=PLANNED_COLOR,
+            linestyle="--",
+            linewidth=1,
+        )
+        if cancelled[train]:
+            continue
+        ax.plot(
+            _path(timetable.arrival[0, train], timetable.departure[0, train]),
+            np.repeat(km, 2),
+            color=SERIES_COLORS[0],
+            linewidth=2,
+        )
+    for blockage in instance.blockages:
+        ax.fill_between(
+            [blockage.start_min, blockage.end_min],
+            km[blockage.section - 1],
+            km[blockage.section],
+            color=BLOCKAGE_COLOR,
+            alpha=0.25,
+            linewidth=0,
+        )
+    ax.set_yticks(km, [station.name for station in instance.stations])
+    ax.xaxis.set_major_formatter(FuncFormatter(_clock))
+    ax.set_xlabel("Time", color=TEXT_COLOR)
+    ax.set_title(title, color=TEXT_COLOR, fontsize=10, loc="left")
+    ax.plot([], [], color=PLANNED_COLOR, linestyle="--", label="planned")
+    ax.plot([], [], color=SERIES_COLORS[0], linewidth=2, label="rescheduled")
+    if instance.blockages:
+        ax.fill_between([], [], color=BLOCKAGE_COLOR, alpha=0.25, label="blocked section")
+    ax.legend(loc="upper left", fontsize=8, frameon=False)
+    _style(ax)
+    return _save(fig, out)
+
+
+def _path(arrival: NDArray[np.float64], departure: NDArray[np.float64]) -> NDArray[np.float64]:
+    return np.column_stack([arrival, departure]).ravel()
+
+
+def convergence(
+    rows: Sequence[dict[str, float | str]], algorithms: Sequence[str], title: str, out: Path
+) -> Path:
+    """Small multiples of median normalised IGD+ against evaluations, one panel per instance."""
+    instances = list(dict.fromkeys(str(row["instance"]) for row in rows))
+    columns = min(3, len(instances))
+    lines = -(-len(instances) // columns)
+    fig, axes = plt.subplots(
+        lines, columns, figsize=(3.2 * columns, 2.6 * lines), squeeze=False, sharex=True
+    )
+    for ax, name in zip(axes.ravel(), instances, strict=False):
+        for k, algorithm in enumerate(algorithms):
+            points = [
+                (float(r["evaluations"]), float(r["igd_plus_median"]))
+                for r in rows
+                if r["instance"] == name and r["algorithm"] == algorithm
+            ]
+            if points:
+                x, y = zip(*points, strict=True)
+                ax.plot(
+                    x,
+                    y,
+                    color=SERIES_COLORS[k],
+                    marker=SERIES_MARKERS[k],
+                    markersize=4,
+                    markevery=max(1, len(x) // 6),
+                    linewidth=1.5,
+                    label=algorithm,
+                )
+        ax.set_xscale("log")
+        ax.set_title(name, fontsize=9, color=TEXT_COLOR, loc="left")
+        _style(ax)
+    for ax in axes.ravel()[len(instances) :]:
+        ax.set_visible(False)
+    fig.supxlabel("Evaluations (log scale)", fontsize=9, color=TEXT_COLOR)
+    fig.supylabel("Median IGD+ (normalised)", fontsize=9, color=TEXT_COLOR)
+    fig.suptitle(title, fontsize=10, color=TEXT_COLOR, x=0.01, ha="left")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper right", ncol=len(algorithms), fontsize=8, frameon=False)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    return _save(fig, out)
+
+
+def _save(fig: Figure, out: Path) -> Path:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=DPI, metadata={"Software": None})
+    plt.close(fig)
+    return out
