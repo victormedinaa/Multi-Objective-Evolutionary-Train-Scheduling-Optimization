@@ -229,7 +229,7 @@ Design choices, with the checks behind the data source, are in `docs/decisions.m
 - Vargha, A., Delaney, H. D. (2000). A critique and improvement of the CL common language effect size statistics of McGraw and Wong. Journal of Educational and Behavioral Statistics 25(2).
 - Haimes, Y. Y., Lasdon, L. S., Wismer, D. A. (1971). On a bicriterion formulation of the problems of integrated system identification and system optimization. IEEE Transactions on Systems, Man, and Cybernetics 1(3).
 - Cacchiani, V. et al. (2014). An overview of recovery models and algorithms for real-time railway rescheduling. Transportation Research Part B 63, 15-37. DOI 10.1016/j.trb.2014.01.009.
-- Kloster, Luteberget, Mannino, Sartor (2025). DISPLIB, a library of train dispatching problems. arXiv:2509.12254.
+- Kloster, O., Luteberget, B., Mannino, C., Sartor, G. (2025). DISPLIB: a library of train dispatching problems. arXiv:2509.12254.
 
 ## Citation and license
 
