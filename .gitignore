@@ -16,3 +16,4 @@ data/rt/
 data/static/
 nohup.out
 results/quickstart/
+results/*/runs/
