@@ -64,3 +64,7 @@ plugins = ["pydantic.mypy"]
 testpaths = ["tests"]
 addopts = "-m 'not slow'"
 markers = ["slow: long-running tests excluded from the default run"]
+
+[[tool.mypy.overrides]]
+module = ["pymoo.*"]
+ignore_missing_imports = true

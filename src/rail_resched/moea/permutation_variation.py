@@ -79,6 +79,10 @@ class PermutationFlagsVariation:
 
     def offspring(self, rng: np.random.Generator, parents: NDArray[np.generic]) -> IntArray:
         """Recombine consecutive pairs, then mutate every child."""
+        return self.mutate(rng, self.recombine(rng, parents))
+
+    def recombine(self, rng: np.random.Generator, parents: NDArray[np.generic]) -> IntArray:
+        """Cross rows ``2k`` and ``2k + 1`` with probability ``crossover_probability``."""
         genomes = np.asarray(parents, dtype=np.int64)
         children = genomes.copy()
         for pair in range(0, len(genomes) - 1, 2):
@@ -86,7 +90,7 @@ class PermutationFlagsVariation:
                 children[pair], children[pair + 1] = self._cross(
                     rng, genomes[pair], genomes[pair + 1]
                 )
-        return self._mutate(rng, children)
+        return children
 
     def _cross(
         self, rng: np.random.Generator, first: IntArray, second: IntArray
@@ -98,7 +102,9 @@ class PermutationFlagsVariation:
         bits_b = np.where(swap, first[n:], second[n:])
         return np.concatenate([order_a, bits_a]), np.concatenate([order_b, bits_b])
 
-    def _mutate(self, rng: np.random.Generator, genomes: IntArray) -> IntArray:
+    def mutate(self, rng: np.random.Generator, genomes: IntArray) -> IntArray:
+        """Invert orders and flip bits of a copy of ``genomes``."""
+        genomes = genomes.copy()
         n = self.n
         for row in np.flatnonzero(rng.random(len(genomes)) < self.inversion_probability):
             genomes[row, :n] = invert(rng, genomes[row, :n])
