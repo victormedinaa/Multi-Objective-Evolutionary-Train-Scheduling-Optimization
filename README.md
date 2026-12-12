@@ -152,7 +152,7 @@ The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather 
   - terminal platforms at Chamartín 2: assumed, no open source.
   - turnaround 15 min: assumed, no open source.
   - primary delays of 5, 10, 20 and 40 min and blockages of 15, 30 and 60 min: assumed scenario parameters, no open source. They are not observed delays; calibrating them from the realtime feed is pending.
-  - passenger weights uniform (1 per train and alighting station): assumed. Renfe publishes [Volumen de Viajeros por Franja Horaria (Madrid)](https://data.renfe.com/dataset/volumen-de-viajeros-por-franja-horaria-madrid) (CC BY 4.0), boardings and alightings per station and half-hour for 2018, but it does not split by line or direction, so turning it into per-train weights would need further assumptions on six-year-old data. `weights` is a config field.
+  - passenger weights uniform (1 per train and alighting station): assumed. Renfe publishes [Volumen de Viajeros por Franja Horaria (Madrid)](https://data.renfe.com/dataset/volumen-de-viajeros-por-franja-horaria-madrid) (CC BY 4.0), boardings and alightings per station and half-hour for 2018, but it does not split by line or direction, so turning it into per-train weights would need further assumptions on 2018 data. `weights` is a config field.
 - Medium and large instances only have a union reference, built from the algorithms in the same grid, so `results/union` and `results/union_seeded` are not comparable to each other.
 - The budget of 1,000 evaluations and the operator rates are reasonable defaults, not tuned.
 
