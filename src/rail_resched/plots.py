@@ -48,55 +48,63 @@ def marey(
     title: str,
     out: Path,
 ) -> Path:
-    """Draw the planned timetable (dashed) and one rescheduled timetable (solid).
+    """Draw one rescheduled timetable (solid) over the planned one (dashed).
+
+    Trains with a primary delay are drawn in the second series colour; cancelled trains keep
+    only their planned line.
 
     Parameters
     ----------
     order, cancelled
         One decision, shapes ``(n,)``.
     """
-    km = np.array([station.km for station in instance.stations])
+    km = np.repeat(np.array([station.km for station in instance.stations]), 2)
     timetable = simulate(instance, order[None], cancelled[None])
-    fig, ax = plt.subplots(figsize=(8, 5))
+    delayed = {delay.train for delay in instance.delays}
+    fig, ax = plt.subplots(figsize=(9, 5.5))
+    for train in np.flatnonzero(~cancelled).tolist():
+        color = SERIES_COLORS[1] if train in delayed else SERIES_COLORS[0]
+        path = _path(timetable.arrival[0, train], timetable.departure[0, train])
+        ax.plot(path, km, color=color, linewidth=2)
     for train in range(instance.n_trains):
-        ax.plot(
-            _path(
-                instance.scheduled_arrival[train].astype(np.float64),
-                instance.scheduled_departure[train].astype(np.float64),
-            ),
-            np.repeat(km, 2),
-            color=PLANNED_COLOR,
-            linestyle="--",
-            linewidth=1,
+        planned = _path(
+            instance.scheduled_arrival[train].astype(np.float64),
+            instance.scheduled_departure[train].astype(np.float64),
         )
-        if cancelled[train]:
-            continue
-        ax.plot(
-            _path(timetable.arrival[0, train], timetable.departure[0, train]),
-            np.repeat(km, 2),
-            color=SERIES_COLORS[0],
-            linewidth=2,
-        )
+        ax.plot(planned, km, color=PLANNED_COLOR, linestyle="--", linewidth=1)
+    _draw_blockages(ax, instance)
+    ax.set_yticks(km[::2], [station.name for station in instance.stations])
+    ax.xaxis.set_major_formatter(FuncFormatter(_clock))
+    ax.set_xlabel("Time", color=TEXT_COLOR)
+    ax.set_ylabel("Distance from Aranjuez (km, straight line)", color=TEXT_COLOR, fontsize=8)
+    ax.set_title(title, color=TEXT_COLOR, fontsize=10, loc="left")
+    _marey_legend(ax, instance)
+    _style(ax)
+    fig.tight_layout()
+    return _save(fig, out)
+
+
+def _draw_blockages(ax: Axes, instance: Instance) -> None:
+    stations = [station.km for station in instance.stations]
     for blockage in instance.blockages:
         ax.fill_between(
             [blockage.start_min, blockage.end_min],
-            km[blockage.section - 1],
-            km[blockage.section],
+            stations[blockage.section - 1],
+            stations[blockage.section],
             color=BLOCKAGE_COLOR,
             alpha=0.25,
             linewidth=0,
         )
-    ax.set_yticks(km, [station.name for station in instance.stations])
-    ax.xaxis.set_major_formatter(FuncFormatter(_clock))
-    ax.set_xlabel("Time", color=TEXT_COLOR)
-    ax.set_title(title, color=TEXT_COLOR, fontsize=10, loc="left")
+
+
+def _marey_legend(ax: Axes, instance: Instance) -> None:
     ax.plot([], [], color=PLANNED_COLOR, linestyle="--", label="planned")
     ax.plot([], [], color=SERIES_COLORS[0], linewidth=2, label="rescheduled")
+    if instance.delays:
+        ax.plot([], [], color=SERIES_COLORS[1], linewidth=2, label="rescheduled, delayed train")
     if instance.blockages:
         ax.fill_between([], [], color=BLOCKAGE_COLOR, alpha=0.25, label="blocked section")
     ax.legend(loc="upper left", fontsize=8, frameon=False)
-    _style(ax)
-    return _save(fig, out)
 
 
 def _path(arrival: NDArray[np.float64], departure: NDArray[np.float64]) -> NDArray[np.float64]:

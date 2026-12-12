@@ -149,8 +149,8 @@ def plot(args: argparse.Namespace) -> int:
     decisions = split_genomes(genomes[[index]], instance.n_trains)
     f1, f2, f3 = objectives[index].tolist()
     title = (
-        f"C3 northbound, {instance.name}: planned and rescheduled "
-        f"(weighted delay {f1}, cancelled {f2}, reordered pairs {f3})"
+        f"{instance.name}: planned and rescheduled timetable\n"
+        f"weighted delay {f1} passenger-min, cancelled {f2}, reordered pairs {f3}"
     )
     out = args.out or args.run / "marey.png"
     plots.marey(instance, decisions.order[0], decisions.cancelled[0], title, out)
