@@ -1,0 +1,481 @@
+{
+ "format_version": 1,
+ "name": "small_01",
+ "source": {
+  "gtfs": "data/sample/c3_northbound_20261215",
+  "feed_sha256": "ce39a215f67e0f5bffb0ddc87167d38e7f98252f2887f204278495e3df4536cc",
+  "feed_last_modified": "Sat, 12 Dec 2026 03:12:30 GMT",
+  "route_id": "10T0008C3",
+  "service_date": "2026-12-15",
+  "seed": "2026",
+  "weights": "uniform",
+  "assumed": "infrastructure, disruption and passenger weights",
+  "disruption": "delay",
+  "magnitude_min": "20"
+ },
+ "infrastructure": {
+  "headway_min": 3,
+  "terminal_platforms": 2,
+  "turnaround_min": 15
+ },
+ "stations": [
+  {
+   "stop_id": "60200",
+   "name": "Aranjuez",
+   "km": 0.0
+  },
+  {
+   "stop_id": "60105",
+   "name": "Ciempozuelos",
+   "km": 13.825
+  },
+  {
+   "stop_id": "60104",
+   "name": "Valdemoro",
+   "km": 20.026
+  },
+  {
+   "stop_id": "60103",
+   "name": "Pinto",
+   "km": 26.173
+  },
+  {
+   "stop_id": "60102",
+   "name": "Getafe-Industrial",
+   "km": 33.173
+  },
+  {
+   "stop_id": "60109",
+   "name": "El Casar",
+   "km": 34.606
+  },
+  {
+   "stop_id": "60101",
+   "name": "San Crist\u00f3bal Industrial",
+   "km": 36.351
+  },
+  {
+   "stop_id": "60107",
+   "name": "San Crist\u00f3bal de los \u00c1ngeles",
+   "km": 38.08
+  },
+  {
+   "stop_id": "60100",
+   "name": "Madrid-Villaverde Bajo",
+   "km": 39.221
+  },
+  {
+   "stop_id": "18000",
+   "name": "Madrid-Atocha Cercan\u00edas",
+   "km": 45.238
+  },
+  {
+   "stop_id": "18101",
+   "name": "Sol",
+   "km": 46.848
+  },
+  {
+   "stop_id": "18002",
+   "name": "Madrid-Nuevos Ministerios",
+   "km": 50.275
+  },
+  {
+   "stop_id": "17000",
+   "name": "Madrid-Chamart\u00edn-Clara Campoamor",
+   "km": 53.119
+  }
+ ],
+ "trains": [
+  {
+   "trip_id": "1048M20009C3",
+   "scheduled_arrival": [
+    366,
+    375,
+    380,
+    385,
+    390,
+    392,
+    395,
+    398,
+    401,
+    410,
+    414,
+    419,
+    425
+   ],
+   "scheduled_departure": [
+    366,
+    375,
+    380,
+    385,
+    390,
+    392,
+    395,
+    398,
+    401,
+    412,
+    414,
+    419,
+    425
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 15
+  },
+  {
+   "trip_id": "1048M20011C3",
+   "scheduled_arrival": [
+    381,
+    390,
+    395,
+    400,
+    405,
+    407,
+    410,
+    413,
+    416,
+    425,
+    429,
+    434,
+    440
+   ],
+   "scheduled_departure": [
+    381,
+    390,
+    395,
+    400,
+    405,
+    407,
+    410,
+    413,
+    416,
+    427,
+    429,
+    434,
+    440
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 16
+  },
+  {
+   "trip_id": "1048M20013C3",
+   "scheduled_arrival": [
+    397,
+    406,
+    411,
+    416,
+    421,
+    423,
+    426,
+    429,
+    432,
+    441,
+    445,
+    450,
+    456
+   ],
+   "scheduled_departure": [
+    397,
+    406,
+    411,
+    416,
+    421,
+    423,
+    426,
+    429,
+    432,
+    443,
+    445,
+    450,
+    456
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 14
+  },
+  {
+   "trip_id": "1048M20015C3",
+   "scheduled_arrival": [
+    411,
+    420,
+    425,
+    430,
+    435,
+    437,
+    440,
+    443,
+    446,
+    455,
+    459,
+    464,
+    470
+   ],
+   "scheduled_departure": [
+    411,
+    420,
+    425,
+    430,
+    435,
+    437,
+    440,
+    443,
+    446,
+    457,
+    459,
+    464,
+    470
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 10
+  },
+  {
+   "trip_id": "1048M20017C3",
+   "scheduled_arrival": [
+    421,
+    430,
+    435,
+    440,
+    445,
+    447,
+    450,
+    453,
+    456,
+    465,
+    469,
+    474,
+    480
+   ],
+   "scheduled_departure": [
+    421,
+    430,
+    435,
+    440,
+    445,
+    447,
+    450,
+    453,
+    456,
+    467,
+    469,
+    474,
+    480
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 19
+  },
+  {
+   "trip_id": "1048M20019C3",
+   "scheduled_arrival": [
+    440,
+    449,
+    454,
+    459,
+    464,
+    466,
+    469,
+    472,
+    475,
+    484,
+    488,
+    493,
+    499
+   ],
+   "scheduled_departure": [
+    440,
+    449,
+    454,
+    459,
+    464,
+    466,
+    469,
+    472,
+    475,
+    486,
+    488,
+    493,
+    499
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 16
+  },
+  {
+   "trip_id": "1048M20021C3",
+   "scheduled_arrival": [
+    456,
+    465,
+    470,
+    475,
+    480,
+    482,
+    485,
+    488,
+    491,
+    500,
+    504,
+    509,
+    515
+   ],
+   "scheduled_departure": [
+    456,
+    465,
+    470,
+    475,
+    480,
+    482,
+    485,
+    488,
+    491,
+    502,
+    504,
+    509,
+    515
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 15
+  },
+  {
+   "trip_id": "1048M20023C3",
+   "scheduled_arrival": [
+    471,
+    480,
+    485,
+    490,
+    495,
+    497,
+    500,
+    503,
+    506,
+    515,
+    519,
+    524,
+    530
+   ],
+   "scheduled_departure": [
+    471,
+    480,
+    485,
+    490,
+    495,
+    497,
+    500,
+    503,
+    506,
+    517,
+    519,
+    524,
+    530
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 10
+  }
+ ],
+ "delays": [
+  {
+   "train": 1,
+   "minutes": 20
+  }
+ ],
+ "blockages": []
+}
