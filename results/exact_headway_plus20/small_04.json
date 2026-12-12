@@ -1,0 +1,41 @@
+{
+ "instance": "small_04",
+ "method": "epsilon-constraint MILP (HiGHS)",
+ "proven": true,
+ "solves": 9,
+ "time_limit_s": 60.0,
+ "seconds": 9.681,
+ "milp_matches_simulator": true,
+ "enumeration_agrees": true,
+ "objectives": [
+  [
+   513,
+   0,
+   0
+  ]
+ ],
+ "order": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ ],
+ "cancelled": [
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ]
+}
