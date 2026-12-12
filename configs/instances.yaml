@@ -1,0 +1,23 @@
+gtfs: data/sample/c3_northbound_20261215
+route_id: 10T0008C3
+service_date: 2026-12-15
+seed: 2026
+infrastructure:
+  headway_min: 3
+  terminal_platforms: 2
+  turnaround_min: 15
+delay_minutes: [5, 10, 20, 40]
+blockage_minutes: [15, 30, 60]
+blockage_start_spread_min: 30
+min_delayed_trains: 2
+weights: uniform
+sizes:
+  small:
+    count: 6
+    trains: 8
+  medium:
+    count: 4
+    trains: 16
+  large:
+    count: 2
+    trains: 32
