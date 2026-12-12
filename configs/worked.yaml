@@ -1,0 +1,5 @@
+seed: 0
+search:
+  max_evaluations: 1000
+  population_size: 20
+exact_time_limit_s: 60
