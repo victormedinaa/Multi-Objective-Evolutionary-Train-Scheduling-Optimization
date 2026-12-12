@@ -150,7 +150,7 @@ def plot(args: argparse.Namespace) -> int:
     f1, f2, f3 = objectives[index].tolist()
     title = (
         f"{instance.name}: planned and rescheduled timetable\n"
-        f"weighted delay {f1} passenger-min, cancelled {f2}, reordered pairs {f3}"
+        f"weighted delay {f1} min, cancelled {f2}, reordered pairs {f3}"
     )
     out = args.out or args.run / "marey.png"
     plots.marey(instance, decisions.order[0], decisions.cancelled[0], title, out)
