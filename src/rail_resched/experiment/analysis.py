@@ -36,6 +36,7 @@ class RunScore:
     igd_plus: float
     hv_ratio: float
     found_fraction: float
+    found_planned: bool
     evaluations: int
     seconds: float
 
@@ -102,17 +103,19 @@ def score_runs(
     scores = []
     for name, front in fronts.items():
         for record in _records(config, run_dir, name):
-            result = score(as_points(record.objectives), front)
+            points = as_points(record.objectives)
+            result = score(points, front)
             scores.append(
                 RunScore(
-                    name,
-                    record.algorithm,
-                    record.run,
-                    result.igd_plus,
-                    result.hv_ratio,
-                    result.found_fraction,
-                    record.evaluations,
-                    record.seconds,
+                    instance=name,
+                    algorithm=record.algorithm,
+                    run=record.run,
+                    igd_plus=result.igd_plus,
+                    hv_ratio=result.hv_ratio,
+                    found_fraction=result.found_fraction,
+                    found_planned=bool((points[:, 1:] == 0).all(axis=1).any()),
+                    evaluations=record.evaluations,
+                    seconds=record.seconds,
                 )
             )
     return scores
@@ -222,17 +225,18 @@ def _aggregate_lines(
         "normalisation scales differ between instances; per-instance means follow.",
         "",
         "| Algorithm | IGD+ median [IQR] | HV ratio mean ± std | Reference points found | "
+        "Runs that kept the planned order | "
         f"Instances where `{baseline}` is better / worse / no difference | Median A12 |",
-        "| --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for algorithm in config.algorithms:
         subset = [s for s in scores if s.algorithm == algorithm]
         own = [c for c in cells if c.algorithm == algorithm]
         found = 100 * np.mean([s.found_fraction for s in subset])
+        planned = f"{sum(s.found_planned for s in subset)} / {len(subset)}"
         igd, hv = _median_iqr([s.igd_plus for s in subset]), _pm([s.hv_ratio for s in subset])
-        lines.append(
-            f"| {algorithm} | {igd} | {hv} | {found:.1f} % | {_tally(algorithm, baseline, own)} |"
-        )
+        tally = _tally(algorithm, baseline, own)
+        lines.append(f"| {algorithm} | {igd} | {hv} | {found:.1f} % | {planned} | {tally} |")
     return lines
 
 
