@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
+from rail_resched.config import load_yaml_model
 from rail_resched.data.gtfs import Corridor, load_corridor
 from rail_resched.problem.instance import (
     Blockage,
@@ -81,18 +81,8 @@ class InstanceSetConfig(_Frozen):
 
 
 def load_instance_set_config(path: Path) -> InstanceSetConfig:
-    """Read and validate an instance-set YAML file.
-
-    Raises
-    ------
-    FileNotFoundError
-        If ``path`` does not exist.
-    pydantic.ValidationError
-        If the content does not match :class:`InstanceSetConfig`.
-    """
-    if not path.is_file():
-        raise FileNotFoundError(f"instance-set config not found: {path}")
-    return InstanceSetConfig.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    """Read and validate an instance-set YAML file."""
+    return load_yaml_model(InstanceSetConfig, path)
 
 
 def next_service_gaps(corridor: Corridor) -> list[int]:
