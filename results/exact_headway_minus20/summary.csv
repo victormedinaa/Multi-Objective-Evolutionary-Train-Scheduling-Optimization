@@ -1,0 +1,7 @@
+instance,proven,solves,time_limit_s,seconds,milp_matches_simulator,enumeration_agrees,points
+small_01,True,10,60.0,12.781,True,True,3
+small_02,True,9,60.0,22.528,True,True,2
+small_03,True,11,60.0,12.516,True,True,4
+small_04,True,9,60.0,8.717,True,True,1
+small_05,True,10,60.0,19.417,True,True,3
+small_06,True,9,60.0,25.767,True,True,2
