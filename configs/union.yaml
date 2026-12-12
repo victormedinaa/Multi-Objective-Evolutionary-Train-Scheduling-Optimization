@@ -1,0 +1,14 @@
+instances:
+  - instances/medium_01.json
+  - instances/medium_02.json
+  - instances/medium_03.json
+  - instances/medium_04.json
+  - instances/large_01.json
+  - instances/large_02.json
+reference: union
+algorithms: [nsga2, fcfs, priority, random, pymoo_nsga2, pymoo_nsga3]
+runs: 30
+seed: 20261212
+search:
+  max_evaluations: 1000
+  population_size: 20
