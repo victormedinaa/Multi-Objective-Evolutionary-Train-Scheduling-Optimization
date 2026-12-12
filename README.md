@@ -204,7 +204,7 @@ uv run rail-resched collect-rt --config configs/collect.yaml
 uv run rail-resched collect-rt --config configs/collect.yaml --summarize --static-gtfs data/static/fomento_transit.zip
 ```
 
-Calibrating the delay magnitudes from these snapshots is planned and not done: snapshot count, date range and `trip_id` match rate are pending, and so is the calibrated table. The licence of the realtime feed is not yet confirmed, so no snapshots are committed. The headline above does not use realtime data.
+Calibrating the delay magnitudes from these snapshots is planned and not done: snapshot count, date range and `trip_id` match rate are pending, and so is the calibrated table. [Transitland's listing of the Renfe Cercanías GTFS-RT feed](https://www.transit.land/feeds/f-cercan%C3%ADas~renfe~rt) gives its licence as CC-BY-4.0. I could not confirm that on https://data.renfe.com/legal, which does not mention the realtime feed, so no snapshots are committed. The headline above does not use realtime data.
 
 ## Development
 
