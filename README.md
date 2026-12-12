@@ -119,6 +119,7 @@ All commands run from the repository root on CPU. Durations below are wall-clock
 | Marey diagram | `uv run rail-resched plot --run results/worked_small_03 --kind marey --point 1 --out docs/figures/marey_small_03_reorder.png` | about 3 s |
 | Medium and large grid | `uv run rail-resched experiment --config configs/union.yaml --out results/union --jobs 3` | 3 min 47 s |
 | Same, seeded | `uv run rail-resched experiment --config configs/union_seeded.yaml --out results/union_seeded --jobs 3` | 4 min 35 s |
+| Headway sensitivity | see [Sensitivity to the assumed headway](#sensitivity-to-the-assumed-headway) | 8 min 19 s for both directions |
 | ZDT check | `uv run rail-resched validate-zdt --config configs/zdt.yaml --out results/zdt --jobs 3` | about 2 min 40 s |
 
 `exact` needs `uv sync --extra exact`. `experiment` skips runs whose record already exists, so an interrupted grid resumes. Each run is seeded from `(seed, instance, algorithm, run)`; rerunning the headline grid reproduced all 732 records exactly. Per-run records (`results/*/runs/`) are not committed; the scores, summaries and tables are.
@@ -135,6 +136,31 @@ On ZDT1 to ZDT3 (30 variables, population 100, 250 generations, SBX and polynomi
 
 The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather than call the two identical. pymoo 0.6.2 has no PMX, so the pymoo runs on the rescheduling problem use my PMX, inversion and bit-flip operators through an adapter (`docs/decisions.md`).
 
+## Sensitivity to the assumed headway
+
+The 3 min minimum headway is the assumption most likely to move the fronts, so I reran the small-instance comparison with it at 2.4 min (-20 %) and 3.6 min (+20 %). Trains, weights and disruptions stay the same, the exact fronts are recomputed (all twelve proven, MILP equal to the simulator, enumeration agrees), and both grids use the headline seeds and budget. Neither headway is a whole minute, so `scale-headway` expresses those instances in 12 s units; normalised IGD+, hypervolume ratio and the share of exact points found do not depend on the unit.
+
+| Headway | Exact points per instance | NSGA-II unaided | pymoo NSGA-II unaided | pymoo NSGA-III unaided | First come, first served | NSGA-II runs that kept the planned order | NSGA-II vs FCFS, better / worse / no difference | Every evolutionary algorithm, seeded |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.4 min | 3, 2, 4, 1, 3, 2 | 54.4 % | 59.9 % | 59.5 % | 48.6 % | 85 / 180 | 1 / 1 / 4 | 100.0 % |
+| 3 min (headline) | 3, 2, 4, 1, 3, 2 | 52.0 % | 58.3 % | 59.0 % | 48.6 % | 82 / 180 | 0 / 1 / 5 | 100.0 % |
+| 3.6 min | 3, 2, 4, 1, 3, 2 | 48.9 % | 62.0 % | 61.7 % | 48.6 % | 76 / 180 | 0 / 1 / 5 | 100.0 % |
+
+Percentages are exact points found, pooled over six instances and 30 runs. Sources: `results/exact_headway_minus20/summary.csv`, `results/exact_headway_plus20/summary.csv`, and `table.md` in `results/small_exact_headway_minus20`, `results/small_exact_headway_minus20_seeded`, `results/small_exact_headway_plus20` and `results/small_exact_headway_plus20_seeded`. The weighted delay of the planned order on small_03 is 5,331 and 5,739 in 12 s units (1,066.2 and 1,147.8 passenger-minutes) against 1,107 at 3 min.
+
+Front sizes, the planned order's place on every front and the unaided versus seeded contrast do not change over this range. Seeded random search finds 64.2 % of the points at both headways, as at 3 min. Within the unaided rows the differences between headways are a few percentage points, the same order as the differences between algorithms at one headway.
+
+```
+uv run rail-resched scale-headway --instances instances/small_0*.json --factor 0.8 --out instances/headway_minus20
+uv run rail-resched exact --instances instances/headway_minus20/small_0*.json --out results/exact_headway_minus20 --time-limit 60 --enumerate --jobs 3
+uv run rail-resched experiment --config configs/headway_minus20.yaml --out results/small_exact_headway_minus20 --jobs 3
+uv run rail-resched experiment --config configs/headway_minus20_seeded.yaml --out results/small_exact_headway_minus20_seeded --jobs 3
+uv run rail-resched analyse --run results/small_exact_headway_minus20 --figures docs/figures
+uv run rail-resched analyse --run results/small_exact_headway_minus20_seeded --figures docs/figures
+```
+
+For +20 % use `--factor 1.2` and `plus20` in every path. Both directions together took 8 min 19 s wall on one shared CPU core with `OMP_NUM_THREADS=1` and `--jobs 3`: 67 and 89 s for the exact fronts, 76 to 83 s per grid, under 8 s per analysis.
+
 ## What did not work
 
 - **Unaided search misses the obvious point.** Started from random permutations, no evolutionary algorithm reliably finds the planned order at 1,000 evaluations: 82 of 180 NSGA-II runs on 8 trains, none on 16 and 32 trains. The headline tables show the cost and the fix.
@@ -148,7 +174,7 @@ The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather 
 - Only origin delays and section blockages are modelled. Short-turning is not, and overtaking is only possible at the origin.
 - C3 shares the Atocha to Chamartín tunnel with C4 in reality; C4 trains are not modelled.
 - Every value the timetable does not give is an assumption. Running times, dwell times and the cancellation penalty (the gap to the next scheduled C3 departure) come from the GTFS feed; the rest does not:
-  - minimum headway 3 min: assumed, no open source. GTFS has no headways and I found no published value for C3. The sensitivity check below moves it by 20 % either way.
+  - minimum headway 3 min: assumed, no open source. GTFS has no headways and I found no published value for C3. The [sensitivity check](#sensitivity-to-the-assumed-headway) moves it by 20 % either way.
   - terminal platforms at Chamartín 2: assumed, no open source.
   - turnaround 15 min: assumed, no open source.
   - primary delays of 5, 10, 20 and 40 min and blockages of 15, 30 and 60 min: assumed scenario parameters, no open source. They are not observed delays; calibrating them from the realtime feed is pending.

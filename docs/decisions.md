@@ -124,3 +124,13 @@ Context: no exact front exists beyond 8 trains, so the brief asks for the union 
 Choice: the union is built per grid from the algorithms in that grid. `results/union` and `results/union_seeded` therefore score against different references and their tables cannot be compared cell by cell.
 
 Consequence: in the unseeded grid the union front is almost entirely the two rule points, because no evolutionary run reached the planned order at 16 or 32 trains within 1,000 evaluations. A union reference says which algorithm found the best known points, not how far anyone is from the true front.
+
+## Headway sensitivity in 12 s units
+
+Context: the minimum headway is assumed, so the small-instance comparison is repeated at 3 min ± 20 %. 2.4 and 3.6 min are not whole minutes, and the simulator, objectives and MILP work in integers.
+
+Options: round to 2 and 4 min (± 33 %), move the whole model to seconds, or rescale only the sensitivity instances.
+
+Choice: `scale-headway` multiplies every time of an instance by 5, so one unit is 12 s, and records `time_unit_s` and `headway_factor` in its `source`. Simulator and MILP are linear in time, so a rescaled instance has the same fronts with the weighted delay multiplied by 5; a property test checks this on random instances. Trains, weights and disruptions are those of the headline instances, which makes the comparison paired.
+
+Consequence: weighted delays in `results/exact_headway_*` are in passenger-12 s units. Normalised IGD+ and hypervolume ratio are unit-free, except on small_04, whose single-point front leaves IGD+ in raw units.
