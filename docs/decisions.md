@@ -113,7 +113,9 @@ Consequence: on small_04, whose exact front is one point, IGD+ is in raw objecti
 
 Context: the planned order (FCFS, no cancellation) is on every exact front, as the only decision with `f2 = f3 = 0`. In the headline grid, runs started from random genomes found it in about half the runs.
 
-Choice: `seed_with_rules` (off in the headline) puts the FCFS and earliest-ready-first decisions in the first population. I report it as a separate ablation grid with the same seeds, so the headline stays a test of unaided search.
+Choice: `seed_with_rules` puts the FCFS and earliest-ready-first decisions in the first population. Every grid exists twice, unaided and seeded, with the same seeds and budget, and the README leads with the paired contrast: it is the finding.
+
+Consequence: unaided search finds about half of each exact front and none of the planned-order points on 16 and 32 trains; seeded search finds every exact point. The rule rows are identical in both grids, so the seeded small grid does not rerun them.
 
 ## Union reference on medium and large instances
 

@@ -8,24 +8,39 @@ Multi-objective rescheduling of Madrid Cercanías line C3 after a delayed train 
 
 When one train on the C3 corridor is late or a section is closed for a while, the dispatcher can hold the planned order, let other trains go first, or cancel services. Each choice trades passenger-weighted delay against the number of cancellations and against how far the order drifts from the timetable. I ask how close NSGA-II gets to the true three-objective front, compared with the rules dispatchers use.
 
-## Headline result
+## Headline result: the rule-seeded population decides it
 
-Six 8-train instances, each with a front proven by an epsilon-constraint MILP and cross-checked by enumerating all 109,601 decisions. Budget 1,000 evaluations, 30 runs per stochastic algorithm, the deterministic rules once. IGD+ and hypervolume are normalised per instance by the exact front; NSGA-II is the reference for a two-sided Mann-Whitney rank-sum test, Holm-corrected over all cells, with Vargha-Delaney A12.
+Every algorithm runs twice on the same instances with the same seeds and budget (1,000 evaluations, 30 runs per stochastic algorithm, the deterministic rules once). The unaided run starts from random decisions. The seeded run puts the first-come-first-served and earliest-ready-first decisions in the first population. That one change separates finding half of the front from finding all of it.
 
-| Algorithm | IGD+ median [IQR] | HV ratio mean ± std | Exact points found | Runs that kept the planned order | Instances where NSGA-II is better / worse / no difference |
-| --- | --- | --- | --- | --- | --- |
-| NSGA-II (this repo) | 0.463 [0.000, 1.251] | 0.551 ± 0.419 | 52.0 % | 82 / 180 | n/a |
-| First come, first served | 0.512 [0.500, 0.526] | 0.518 ± 0.259 | 48.6 % | 6 / 6 | 0 / 1 / 5 |
-| Earliest ready first | 0.570 [0.500, 0.675] | 0.457 ± 0.305 | 48.6 % | 3 / 6 | 2 / 1 / 3 |
-| Random search | 3.575 [1.958, 21.477] | 0.021 ± 0.109 | 1.5 % | 2 / 180 | 6 / 0 / 0 |
-| pymoo NSGA-II | 0.191 [0.000, 1.151] | 0.605 ± 0.427 | 58.3 % | 89 / 180 | 0 / 0 / 6 |
-| pymoo NSGA-III | 0.214 [0.000, 0.667] | 0.617 ± 0.407 | 59.0 % | 95 / 180 | 0 / 0 / 6 |
+**Small instances, exact fronts.** Six 8-train instances, each with a front proven by an epsilon-constraint MILP and cross-checked by enumerating all 109,601 decisions. IGD+ and hypervolume are normalised per instance by the exact front.
 
-Source: `results/small_exact/table.md`, which also has per-instance means, A12 and Holm-adjusted p-values.
+| Algorithm | Unaided: exact points found | Unaided: IGD+ median [IQR] | Unaided: HV ratio | Unaided: runs that kept the planned order | Seeded: exact points found | Seeded: IGD+ median [IQR] | Seeded: HV ratio |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NSGA-II (this repo) | 52.0 % | 0.463 [0.000, 1.251] | 0.551 ± 0.419 | 82 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
+| pymoo NSGA-II | 58.3 % | 0.191 [0.000, 1.151] | 0.605 ± 0.427 | 89 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
+| pymoo NSGA-III | 59.0 % | 0.214 [0.000, 0.667] | 0.617 ± 0.407 | 95 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
+| Random search | 1.5 % | 3.575 [1.958, 21.477] | 0.021 ± 0.109 | 2 / 180 | 64.2 % | 0.333 [0.333, 0.500] | 0.621 ± 0.195 |
+| First come, first served | 48.6 % | 0.512 [0.500, 0.526] | 0.518 ± 0.259 | 6 / 6 | not rerun | n/a | n/a |
+| Earliest ready first | 48.6 % | 0.570 [0.500, 0.675] | 0.457 ± 0.305 | 3 / 6 | not rerun | n/a | n/a |
 
-Unaided NSGA-II finds about half of the exact front. It beats random search everywhere and cannot be told apart from pymoo's NSGA-II or NSGA-III on any instance. Against first come, first served it is no better on five instances and worse on one (small_04, whose front is the single planned-order point). The reason is visible in the fifth column: the planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs.
+Sources: `results/small_exact/table.md` (unaided) and `results/small_exact_seeded/table.md` (seeded); both have per-instance means, Vargha-Delaney A12 and Holm-adjusted p-values of a two-sided Mann-Whitney rank-sum test against my NSGA-II. HV ratio is mean ± std over all runs and instances. The rules do not depend on seeding, so the seeded grid does not rerun them.
 
-Seeding the first population with the two rule decisions fixes that. With `configs/headline_seeded.yaml` (same seeds and budget), all three evolutionary algorithms recover every exact point in all 180 runs: IGD+ 0.000, HV ratio 1.000 ± 0.000. Seeded random search reaches 64.2 % of the points, and NSGA-II beats it on five of six instances (`results/small_exact_seeded/table.md`).
+Unaided, my NSGA-II beats random search on all six instances and cannot be told apart from pymoo's NSGA-II or NSGA-III on any. Against first come, first served it is no better on five instances and worse on one (small_04, whose front is the planned order alone). The planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs. Seeded, all three evolutionary algorithms return every exact point in all 180 runs, and NSGA-II beats seeded random search on five of six instances.
+
+**Medium and large instances, union fronts.** Four 16-train and two 32-train instances. No exact front exists at this size, so each grid is scored against the union of every non-dominated point found in that grid.
+
+| Algorithm | Unaided: union points found | Unaided: runs that kept the planned order | Seeded: union points found | Seeded: runs that kept the planned order |
+| --- | --- | --- | --- | --- |
+| NSGA-II (this repo) | 0.0 % | 0 / 180 | 100.0 % | 180 / 180 |
+| pymoo NSGA-II | 0.0 % | 0 / 180 | 99.7 % | 180 / 180 |
+| pymoo NSGA-III | 0.3 % | 0 / 180 | 100.0 % | 180 / 180 |
+| Random search | 0.0 % | 0 / 180 | 58.3 % | 180 / 180 |
+| First come, first served | 87.5 % | 6 / 6 | 54.2 % | 6 / 6 |
+| Earliest ready first | 87.5 % | 5 / 6 | 54.2 % | 5 / 6 |
+
+Sources: `results/union/table.md` and `results/union_seeded/table.md`. Unaided, both rules beat NSGA-II on all six instances and no evolutionary run reaches the planned order; the union front is almost entirely the two rule decisions. Seeded, NSGA-II beats both rules on five instances and ties on one. The two union references are built from different grids, so read each column pair within its grid: the table says who found the best known points, not how far anyone is from the true front.
+
+The commands that produce these four files are under [Reproducing the results](#reproducing-the-results): `exact`, then `experiment` with `configs/headline.yaml`, `configs/headline_seeded.yaml`, `configs/union.yaml` and `configs/union_seeded.yaml`, then `analyse` on each output directory.
 
 ## Quickstart
 
@@ -122,7 +137,7 @@ The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather 
 
 ## What did not work
 
-- **Unaided search misses the obvious point.** Without seeding, the planned order with no cancellations is found in 82 of 180 NSGA-II runs on 8 trains, and in none of the 180 runs per algorithm on 16 and 32 trains (`results/union/table.md`). On those instances the dispatching rules hold 87.5 % of the union front and every evolutionary algorithm is far behind. Permutation search from random starts rarely lands on the identity at 1,000 evaluations.
+- **Unaided search misses the obvious point.** Started from random permutations, no evolutionary algorithm reliably finds the planned order at 1,000 evaluations: 82 of 180 NSGA-II runs on 8 trains, none on 16 and 32 trains. The headline tables show the cost and the fix.
 - **Random search** finds 1.5 % of the exact points on 8 trains. The decision space is too large for sampling at this budget.
 - **My first MILP** used big-M lateness rows for every pair of trains and stations and did not finish one 8-train instance in two minutes. Lateness per dispatch position solved all six in about 90 s (`docs/decisions.md`).
 - **NSGA-III** adds nothing measurable at three objectives here, as the brief expected.
