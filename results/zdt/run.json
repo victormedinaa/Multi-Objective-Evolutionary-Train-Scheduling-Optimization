@@ -1,0 +1,26 @@
+{
+  "config": {
+    "dimensions": 30,
+    "generations": 250,
+    "population_size": 100,
+    "problems": [
+      "zdt1",
+      "zdt2",
+      "zdt3"
+    ],
+    "runs": 30,
+    "seed": 2002
+  },
+  "git_sha": "d17edc5d5cada0f9dcf4abbf80c41e8af166faa1",
+  "packages": {
+    "highspy": "1.16.1",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.5",
+    "pydantic": "2.14.4",
+    "pymoo": "0.6.2",
+    "pyyaml": "6.0.4",
+    "rail-resched": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "seed": 2002
+}
