@@ -26,7 +26,9 @@ A gap is a range longer than `gap_threshold_s` between two successful polls. It 
 
 ## Realtime feed licence
 
-Not verified. The feed response carries no licence. Transitland lists CC-BY-4.0 and the Mobility Database does not state one. Until the author checks data.renfe.com/legal and the dataset page, raw snapshots stay out of git and only fitted delay-distribution parameters are committed.
+Transitland's listing of the Renfe Cercanías GTFS-RT feed (https://www.transit.land/feeds/f-cercan%C3%ADas~renfe~rt) gives the licence as CC-BY-4.0. The feed response carries no licence and the Mobility Database page does not state one. https://data.renfe.com/legal, read on 2026-12-12, gives the general reuse conditions for the portal's datasets and does not mention the realtime feed, so it does not confirm the Transitland entry. The Transitland page itself refuses automated requests (HTTP 403), so the listing is cited as recorded in the 2026-12-03 landscape search.
+
+Choice: raw snapshots stay out of git; if delays are calibrated, only fitted distribution parameters are committed, with the attribution "Origen de los datos: Renfe Operadora".
 
 ## trip_id match rate
 
