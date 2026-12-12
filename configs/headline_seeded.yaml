@@ -1,0 +1,16 @@
+instances:
+  - instances/small_01.json
+  - instances/small_02.json
+  - instances/small_03.json
+  - instances/small_04.json
+  - instances/small_05.json
+  - instances/small_06.json
+reference: exact
+exact_dir: results/exact
+algorithms: [nsga2, random, pymoo_nsga2, pymoo_nsga3]
+runs: 30
+seed: 20261212
+search:
+  max_evaluations: 1000
+  population_size: 20
+  seed_with_rules: true
