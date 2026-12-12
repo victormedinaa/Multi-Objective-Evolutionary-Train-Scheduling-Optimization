@@ -2,4 +2,5 @@ seed: 0
 search:
   max_evaluations: 1000
   population_size: 20
+  seed_with_rules: true
 exact_time_limit_s: 60
