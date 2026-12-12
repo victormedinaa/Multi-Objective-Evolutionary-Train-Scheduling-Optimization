@@ -74,3 +74,43 @@ Checked 2026-12-12: highspy 1.16.1 on PyPI (MIT, wheels cp39 to cp315, so Python
 ## pymoo and PMX
 
 Checked against the installed pymoo 0.6.2: `pymoo.operators.crossover` ships `binx, dex, erx, expx, hux, nox, ox, pcx, pntx, sbx, spx, ux` and no PMX; `pymoo.operators.mutation` has `inversion` and `bitflip`. The pymoo baselines therefore use my own PMX, inversion and bit-flip through an adapter, so both NSGA-II implementations get identical variation.
+
+## Primary delays happen at the origin
+
+Context: the dispatch order is one permutation for the whole line, with no overtaking between stations.
+
+Choice: a primary delay is a late departure from Aranjuez (late crew or rolling stock), known when the dispatcher fixes the order. A delay at an intermediate station could only be overtaken at a station with passing tracks, which needs infrastructure data I do not have.
+
+Consequence: the model cannot represent a train failing mid-route; blockages cover delays that arise downstream.
+
+## MILP formulation
+
+Context: the first formulation tied lateness to trains with `n^2 S` big-M rows. It did not finish one 8-train instance in two minutes.
+
+Choice: lateness per position, `L_qs >= A_qs - sum_i x_iq a_is`, with one big-M on position occupancy. It needs weights that depend on the station only, which uniform weights satisfy; the MILP raises otherwise. The epsilon loop descends in `eps3` per `eps2` and uses the augmented objective `f1 + (f2 + f3)/(K + 1)` for lexicographic ties (argument in `docs/model.md`).
+
+Consequence: all six small fronts are proven in 9 to 11 solves each, under 30 s per instance at a 60 s limit per solve. The MILP objective equals the simulator's for every solution, and enumeration of all 109,601 decisions per instance gives the same front (`results/exact/summary.csv`).
+
+## Scoring every algorithm on its archive
+
+Options: score the final population, or the non-dominated set of every evaluated solution.
+
+Choice: the archive, for every algorithm. Random search has no population, and the question is how close each search gets to the exact front within the budget, not what its survival operator keeps.
+
+Consequence: NSGA-II's numbers are slightly better than its final population alone would give.
+
+## Budget, population and operator rates
+
+Choice: 1,000 evaluations per run with population 20 (50 generations), about 0.9 % of the 109,601 decisions of an 8-train instance. PMX with pair probability 0.9, inversion with probability 0.3 per child, bit-flip 1/n, uniform crossover on bits, initial cancellation probability 1/n. Duplicate elimination is off in both NSGA-II implementations, as in Deb et al. (2002). These are reasonable defaults, not tuned values; the convergence curves show behaviour from 20 to 1,000 evaluations.
+
+## Normalisation for IGD+ and hypervolume
+
+Choice: per instance, map the exact front's ideal point to 0 and its nadir to 1; an objective with zero range on the front is divided by 1. Hypervolume uses the fixed reference point 1.1 in every normalised objective and is reported as a ratio to the exact front's hypervolume. Points beyond the reference contribute nothing.
+
+Consequence: on small_04, whose exact front is one point, IGD+ is in raw objective units and much larger than elsewhere. The pooled table therefore uses the median IGD+, and per-instance tables use means.
+
+## Seeding with dispatching rules
+
+Context: the planned order (FCFS, no cancellation) is on every exact front, as the only decision with `f2 = f3 = 0`. In the headline grid, runs started from random genomes found it in about half the runs.
+
+Choice: `seed_with_rules` (off in the headline) puts the FCFS and earliest-ready-first decisions in the first population. I report it as a separate ablation grid with the same seeds, so the headline stays a test of unaided search.
