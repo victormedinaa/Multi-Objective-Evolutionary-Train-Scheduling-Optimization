@@ -65,7 +65,10 @@ def _ordering_violations(
 ) -> list[str]:
     found = []
     headway = instance.infrastructure.headway_min
-    origin_order = running[np.argsort(departure[running, 0], kind="stable")]
+    events = [departure[running, 0]]
+    for column in range(1, instance.n_sections + 1):
+        events += [arrival[running, column], departure[running, column]]
+    origin_order = running[np.lexsort(events[::-1])]
     for column in range(instance.n_sections + 1):
         for times, label in ((departure, "departures"), (arrival, "arrivals")):
             gaps = np.diff(times[origin_order, column])
