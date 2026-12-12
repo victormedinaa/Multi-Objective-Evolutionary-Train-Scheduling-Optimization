@@ -4,61 +4,187 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 
-Multi-objective rescheduling of Madrid Cercanias services after a delay or a blocked section, with NSGA-II compared against dispatching rules and an exact Pareto front.
+Multi-objective rescheduling of Madrid Cercanías line C3 after a delayed train or a blocked section, with NSGA-II measured against dispatching rules and against the exact Pareto front.
 
-## Status
+When one train on the C3 corridor is late or a section is closed for a while, the dispatcher can hold the planned order, let other trains go first, or cancel services. Each choice trades passenger-weighted delay against the number of cancellations and against how far the order drifts from the timetable. I ask how close NSGA-II gets to the true three-objective front, compared with the rules dispatchers use.
 
-The repository is being rebuilt. The first version modelled a dock queue whose two objectives never conflicted, so its Pareto front was a single point. That model, its DEAP wrapper and the claims built on it have been removed. History keeps them.
+## Headline result
 
-The planned question: when a train on a Cercanias corridor is delayed or a block section is unavailable, which retiming, reordering and cancellation decisions trade off passenger-weighted delay, number of affected services and deviation from the timetable, and how close does NSGA-II get to the exact front?
+Six 8-train instances, each with a front proven by an epsilon-constraint MILP and cross-checked by enumerating all 109,601 decisions. Budget 1,000 evaluations, 30 runs per stochastic algorithm, the deterministic rules once. IGD+ and hypervolume are normalised per instance by the exact front; NSGA-II is the reference for a two-sided Mann-Whitney rank-sum test, Holm-corrected over all cells, with Vargha-Delaney A12.
 
-| Part | State |
-| --- | --- |
-| Tooling, CI, config and run metadata | done |
-| GTFS-Realtime collector | done, collection not yet run |
-| Formal model and instances | pending |
-| Exact reference front | pending |
-| NSGA-II and baselines | pending |
-| Results | pending |
+| Algorithm | IGD+ median [IQR] | HV ratio mean ± std | Exact points found | Runs that kept the planned order | Instances where NSGA-II is better / worse / no difference |
+| --- | --- | --- | --- | --- | --- |
+| NSGA-II (this repo) | 0.463 [0.000, 1.251] | 0.551 ± 0.419 | 52.0 % | 82 / 180 | n/a |
+| First come, first served | 0.512 [0.500, 0.526] | 0.518 ± 0.259 | 48.6 % | 6 / 6 | 0 / 1 / 5 |
+| Earliest ready first | 0.570 [0.500, 0.675] | 0.457 ± 0.305 | 48.6 % | 3 / 6 | 2 / 1 / 3 |
+| Random search | 3.575 [1.958, 21.477] | 0.021 ± 0.109 | 1.5 % | 2 / 180 | 6 / 0 / 0 |
+| pymoo NSGA-II | 0.191 [0.000, 1.151] | 0.605 ± 0.427 | 58.3 % | 89 / 180 | 0 / 0 / 6 |
+| pymoo NSGA-III | 0.214 [0.000, 0.667] | 0.617 ± 0.407 | 59.0 % | 95 / 180 | 0 / 0 / 6 |
+
+Source: `results/small_exact/table.md`, which also has per-instance means, A12 and Holm-adjusted p-values.
+
+Unaided NSGA-II finds about half of the exact front. It beats random search everywhere and cannot be told apart from pymoo's NSGA-II or NSGA-III on any instance. Against first come, first served it is no better on five instances and worse on one (small_04, whose front is the single planned-order point). The reason is visible in the fifth column: the planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs.
+
+Seeding the first population with the two rule decisions fixes that. With `configs/headline_seeded.yaml` (same seeds and budget), all three evolutionary algorithms recover every exact point in all 180 runs: IGD+ 0.000, HV ratio 1.000 ± 0.000. Seeded random search reaches 64.2 % of the points, and NSGA-II beats it on five of six instances (`results/small_exact_seeded/table.md`).
 
 ## Quickstart
 
 ```
 uv sync
-uv run rail-resched check-config --config configs/smoke.yaml --out results/smoke
+uv run rail-resched solve --scenario instances/small_01.json --algo nsga2 --config configs/smoke.yaml --out results/quickstart
+uv run rail-resched plot --run results/quickstart --kind marey
 ```
 
-The command validates the config and writes `results/smoke/run.json` with the resolved config, seed, git SHA and package versions.
+The two commands took 9 s on my machine. `solve` prints the front it found and writes `results/quickstart/front.json` and `run.json` (resolved config, seed, git SHA, package versions). `plot` writes `results/quickstart/marey.png` for the point with least delay. Add `--with-exact` to `solve` to also compute the exact front, which needs the solver extra: `uv sync --extra exact`. Every subcommand documents its options under `--help`.
 
-## Collecting delay snapshots
+## A worked scenario
 
-`collect-rt` polls Renfe's Cercanias GTFS-Realtime trip-updates feed and keeps every new snapshot as `data/rt/snapshots/<date>/<timestamp>.pb.gz`. Settings live in `configs/collect.yaml`: feed URL, poll interval (60 s), connect and read timeouts, output directory and clock-skew tolerance.
+`instances/small_03.json`: eight northbound trains from Aranjuez, the first of which leaves 40 minutes late. Its exact front has four points (weighted delay in minutes, cancellations, reordered pairs): (1107, 0, 0) keeps the planned order, (693, 0, 1) and (507, 0, 2) let one or two followers leave before the late train, and (192, 1, 0) cancels it. Seeded NSGA-II returns exactly these four points with 1,000 evaluations (`results/worked_small_03/front.json`).
+
+![Marey diagram for small_03, two trains overtake the delayed one](docs/figures/marey_small_03_reorder.png)
+
+The orange line is the delayed train, now third out of Aranjuez; its planned path is the lone dashed line on the left. Dashed grey lines are the published timetable, solid lines the rescheduled one. The planned-order solution is in `docs/figures/marey_small_03_planned.png`.
+
+## How this differs from existing work
+
+[DISPLIB](https://displib.github.io) ([arXiv:2509.12254](https://arxiv.org/abs/2509.12254)) is a common format and instance library for train dispatching with a single delay objective and a reference solver. Cacchiani et al. (2014) survey recovery models for real-time rescheduling. This repository is narrower: a seeded set of three-objective disruption instances built from one Renfe GTFS corridor, where each small instance comes with a proven Pareto front, so evolutionary algorithms can be scored by their distance to the truth rather than to each other.
+
+## Model
+
+The full formulation, the MILP and the argument for why the epsilon-constraint loop returns the complete front are in `docs/model.md`. In short:
+
+- **Corridor.** C3 northbound, Aranjuez to Madrid-Chamartín-Clara Campoamor, 13 stations, running and dwell times from the GTFS timetable of Tuesday 15 December 2026.
+- **Decisions.** One dispatch order at the origin (a permutation; no overtaking after departure) and one cancellation bit per train. Retiming is implied: the simulator gives every train its earliest time that respects the timetable, the headway, terminal platforms and any blockage.
+- **Objectives**, all minimised and integer:
+  1. passenger-weighted arrival delay, where each cancelled train costs its weight times the gap to the next scheduled service;
+  2. number of cancelled trains;
+  3. Kendall tau distance between the planned and the new order among running trains.
+- **Disruptions.** A primary delay at the origin or a section blocked for an interval, drawn by a seeded generator.
+
+```mermaid
+flowchart LR
+    gtfs[Renfe static GTFS] --> corridor[C3 corridor slice]
+    corridor --> gen[Seeded scenario generator]
+    gen --> inst[instances/*.json]
+    inst --> milp[Epsilon-constraint MILP, HiGHS]
+    inst --> algos[NSGA-II, pymoo NSGA-II/III, rules, random]
+    algos --> sim[Simulator: order + cancellations to timetable]
+    sim --> obj[Three objectives]
+    milp --> front[Exact front]
+    obj --> score[IGD+, HV, rank-sum, A12]
+    front --> score
+```
+
+Assumed values, not taken from Renfe data (`configs/instances.yaml`):
+
+| Parameter | Value | Status |
+| --- | --- | --- |
+| Minimum headway | 3 min | assumed |
+| Terminal platforms at Chamartín | 2 | assumed |
+| Turnaround time | 15 min | assumed |
+| Primary delay magnitudes | 5, 10, 20, 40 min | assumed scenario parameters |
+| Blockage durations | 15, 30, 60 min | assumed scenario parameters |
+| Passenger weights | 1 per train and alighting station | assumed (uniform) |
+| Instance sizes | 6 × 8 trains, 4 × 16, 2 × 32 | design choice |
+
+The generator checks that the undisrupted timetable is on time under these values and redraws a scenario until at least two trains arrive late under the planned order.
+
+## Reproducing the results
+
+All commands run from the repository root on CPU. Durations below are wall-clock times measured on a shared workstation with `OMP_NUM_THREADS=1` and `--jobs 3`; treat them as estimates for other machines.
+
+| Step | Command | Measured |
+| --- | --- | --- |
+| Instances | `uv run rail-resched make-scenario --config configs/instances.yaml --out instances` | about 5 s |
+| Exact fronts | `uv run rail-resched exact --instances instances/small_0*.json --out results/exact --time-limit 60 --enumerate --jobs 3` | 68 to 128 s |
+| Headline grid | `uv run rail-resched experiment --config configs/headline.yaml --out results/small_exact --jobs 3` | 85 to 150 s |
+| Seeded grid | `uv run rail-resched experiment --config configs/headline_seeded.yaml --out results/small_exact_seeded --jobs 3` | similar to the headline grid |
+| Analysis | `uv run rail-resched analyse --run results/small_exact --figures docs/figures` | under 15 s per grid |
+| Worked example | `uv run rail-resched solve --scenario instances/small_03.json --algo nsga2 --config configs/worked.yaml --out results/worked_small_03 --with-exact` | about 35 s |
+| Marey diagram | `uv run rail-resched plot --run results/worked_small_03 --kind marey --point 1 --out docs/figures/marey_small_03_reorder.png` | about 3 s |
+| Medium and large grid | `uv run rail-resched experiment --config configs/union.yaml --out results/union --jobs 3` | 3 min 47 s |
+| Same, seeded | `uv run rail-resched experiment --config configs/union_seeded.yaml --out results/union_seeded --jobs 3` | 4 min 35 s |
+| ZDT check | `uv run rail-resched validate-zdt --config configs/zdt.yaml --out results/zdt --jobs 3` | about 2 min 40 s |
+
+`exact` needs `uv sync --extra exact`. `experiment` skips runs whose record already exists, so an interrupted grid resumes. Each run is seeded from `(seed, instance, algorithm, run)`; rerunning the headline grid reproduced all 732 records exactly. Per-run records (`results/*/runs/`) are not committed; the scores, summaries and tables are.
+
+## Checking the NSGA-II implementation
+
+On ZDT1 to ZDT3 (30 variables, population 100, 250 generations, SBX and polynomial mutation, 30 runs each) my NSGA-II and pymoo's reach the same quality (`results/zdt/summary.md`):
+
+| Problem | Own IGD+ | pymoo IGD+ | Own HV | pymoo HV | rank-sum p | A12 |
+| --- | --- | --- | --- | --- | --- | --- |
+| ZDT1 | 0.0039 ± 0.0002 | 0.0038 ± 0.0002 | 0.8691 ± 0.0003 | 0.8693 ± 0.0003 | 0.048 | 0.65 |
+| ZDT2 | 0.0035 ± 0.0001 | 0.0035 ± 0.0002 | 0.5360 ± 0.0003 | 0.5360 ± 0.0003 | 0.85 | 0.51 |
+| ZDT3 | 0.0020 ± 0.0001 | 0.0020 ± 0.0001 | 1.3272 ± 0.0003 | 1.3272 ± 0.0003 | 0.45 | 0.44 |
+
+The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather than call the two identical. pymoo 0.6.2 has no PMX, so the pymoo runs on the rescheduling problem use my PMX, inversion and bit-flip operators through an adapter (`docs/decisions.md`).
+
+## What did not work
+
+- **Unaided search misses the obvious point.** Without seeding, the planned order with no cancellations is found in 82 of 180 NSGA-II runs on 8 trains, and in none of the 180 runs per algorithm on 16 and 32 trains (`results/union/table.md`). On those instances the dispatching rules hold 87.5 % of the union front and every evolutionary algorithm is far behind. Permutation search from random starts rarely lands on the identity at 1,000 evaluations.
+- **Random search** finds 1.5 % of the exact points on 8 trains. The decision space is too large for sampling at this budget.
+- **My first MILP** used big-M lateness rows for every pair of trains and stations and did not finish one 8-train instance in two minutes. Lateness per dispatch position solved all six in about 90 s (`docs/decisions.md`).
+- **NSGA-III** adds nothing measurable at three objectives here, as the brief expected.
+
+## Limitations
+
+- The exact fronts are small: 1 to 4 points. With three integer objectives and 8 trains the trade-off space is coarse, and on small_04 the front is the planned order alone, which makes IGD+ there an absolute rather than normalised distance.
+- Only origin delays and section blockages are modelled. Short-turning is not, and overtaking is only possible at the origin.
+- C3 shares the Atocha to Chamartín tunnel with C4 in reality; C4 trains are not modelled.
+- Headway, platforms, turnaround, scenario magnitudes and passenger weights are assumptions (table above). A 2018 Renfe dataset of boardings per station and half-hour exists but does not split by line or direction; I kept uniform weights.
+- Medium and large instances only have a union reference, built from the algorithms in the same grid, so `results/union` and `results/union_seeded` are not comparable to each other.
+- The budget of 1,000 evaluations and the operator rates are reasonable defaults, not tuned.
+
+## Data and attribution
+
+Origen de los datos: Renfe Operadora. Static timetable "Horarios cercanías" from https://data.renfe.com/dataset/horarios-cercanias, last updated 12 December 2026 (archive SHA-256 `ce39a215f67e0f5bffb0ddc87167d38e7f98252f2887f204278495e3df4536cc`), licensed under Creative Commons Attribution 4.0 and the conditions at https://data.renfe.com/legal. `data/sample/c3_northbound_20261215/` is an unmodified extract of one route and one service day; `data/sample/ATTRIBUTION.md` lists what was kept. Renfe Operadora does not participate in, sponsor or endorse this project. The instances add assumed infrastructure, disruption and weight values that are mine, not Renfe's.
+
+To rebuild the slice from a fresh download:
+
+```
+uv run rail-resched fetch-gtfs --out data/static/fomento_transit.zip --checksum ce39a215f67e0f5bffb0ddc87167d38e7f98252f2887f204278495e3df4536cc
+uv run rail-resched slice-gtfs --feed data/static/fomento_transit.zip --route 10T0008C3 --date 2026-12-15 --out data/sample/c3_northbound_20261215
+```
+
+Renfe replaces the archive when the timetable changes, so the checksum will stop matching; drop `--checksum` to take the current feed and record its hash.
+
+## Realtime delay snapshots
+
+`collect-rt` polls Renfe's Cercanías GTFS-Realtime trip-updates feed and stores each new snapshot under `data/rt/snapshots/`. It resumes from a checkpoint, never stores a snapshot twice, and logs gaps to `data/rt/gaps.jsonl`. Settings are in `configs/collect.yaml`.
 
 ```
 uv run rail-resched collect-rt --config configs/collect.yaml
-```
-
-Stop it with Ctrl-C or SIGTERM. The same command resumes from `data/rt/checkpoint.json` and never stores a snapshot twice. Time ranges without a successful poll go to `data/rt/gaps.jsonl` with the failure reason. To write the snapshot date range, gap totals and the `trip_id` match rate against the static feed to `data/rt/summary.json`:
-
-```
 uv run rail-resched collect-rt --config configs/collect.yaml --summarize --static-gtfs data/static/fomento_transit.zip
 ```
 
-Snapshot count, date range and match rate: pending, no collection has been run yet. The tests use mocked HTTP and a local server only. Design choices are in `docs/decisions.md`.
-
-## Data attribution
-
-Origen de los datos: Renfe Operadora. The realtime snapshots and the static timetable come from Renfe's open data portal (data.renfe.com) and are used under the terms published there, which the datos.gob.es catalogue lists as CC BY 4.0. This project is not endorsed by Renfe. I have not yet confirmed the licence of the realtime feed itself, see `docs/decisions.md`.
+Calibrating the delay magnitudes from these snapshots is planned and not done: snapshot count, date range and `trip_id` match rate are pending, and so is the calibrated table. The licence of the realtime feed is not yet confirmed, so no snapshots are committed. The headline above does not use realtime data.
 
 ## Development
 
 ```
+uv sync --extra exact
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src
 uv run pytest
 ```
 
+Design choices, with the checks behind the data source, are in `docs/decisions.md`.
+
+## References
+
+- Deb, K., Pratap, A., Agarwal, S., Meyarivan, T. (2002). A fast and elitist multiobjective genetic algorithm: NSGA-II. IEEE Transactions on Evolutionary Computation 6(2), 182-197.
+- Deb, K., Jain, H. (2014). An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach (NSGA-III). IEEE Transactions on Evolutionary Computation 18(4).
+- Blank, J., Deb, K. (2020). pymoo: Multi-objective optimization in Python. IEEE Access 8.
+- Goldberg, D. E., Lingle, R. (1985). Alleles, loci, and the traveling salesman problem. Proceedings of ICGA.
+- Zitzler, E., Thiele, L. (1999). Multiobjective evolutionary algorithms: a comparative case study and the strength Pareto approach. IEEE Transactions on Evolutionary Computation 3(4).
+- Ishibuchi, H. et al. (2015). Modified distance calculation in generational distance and inverted generational distance. EMO 2015.
+- Vargha, A., Delaney, H. D. (2000). A critique and improvement of the CL common language effect size statistics of McGraw and Wong. Journal of Educational and Behavioral Statistics 25(2).
+- Haimes, Y. Y., Lasdon, L. S., Wismer, D. A. (1971). On a bicriterion formulation of the problems of integrated system identification and system optimization. IEEE Transactions on Systems, Man, and Cybernetics 1(3).
+- Cacchiani, V. et al. (2014). An overview of recovery models and algorithms for real-time railway rescheduling. Transportation Research Part B 63, 15-37. DOI 10.1016/j.trb.2014.01.009.
+- Kloster, Luteberget, Mannino, Sartor (2025). DISPLIB, a library of train dispatching problems. arXiv:2509.12254.
+
 ## Citation and license
 
-Citation metadata is in `CITATION.cff`. The code is released under the MIT license, see `LICENSE`.
+Citation metadata is in `CITATION.cff`. The code is released under the MIT license (`LICENSE`). The data in `data/sample/` is under CC BY 4.0 as described above.
