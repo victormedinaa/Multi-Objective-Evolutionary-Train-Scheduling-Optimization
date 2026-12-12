@@ -62,6 +62,8 @@ class PermutationFlagsVariation:
         Per-bit flip probability; ``None`` means ``1 / n``.
     cancel_probability
         Probability that a bit is set in a sampled genome; ``None`` means ``1 / n``.
+    seed_genomes
+        Genomes placed first in every sample, for example dispatching-rule decisions.
     """
 
     n: int
@@ -69,13 +71,16 @@ class PermutationFlagsVariation:
     inversion_probability: float = 0.3
     flip_probability: float | None = None
     cancel_probability: float | None = None
+    seed_genomes: tuple[tuple[int, ...], ...] = ()
 
     def sample(self, rng: np.random.Generator, size: int) -> IntArray:
-        """Random orders and Bernoulli cancellation bits."""
-        orders = rng.permuted(np.tile(np.arange(self.n, dtype=np.int64), (size, 1)), axis=1)
+        """The seed genomes (at most ``size``), then random orders and Bernoulli bits."""
+        seeds = np.array(self.seed_genomes[:size], dtype=np.int64).reshape(-1, 2 * self.n)
+        count = size - len(seeds)
+        orders = rng.permuted(np.tile(np.arange(self.n, dtype=np.int64), (count, 1)), axis=1)
         probability = self.cancel_probability or 1.0 / self.n
-        bits = (rng.random((size, self.n)) < probability).astype(np.int64)
-        return np.hstack([orders, bits])
+        bits = (rng.random((count, self.n)) < probability).astype(np.int64)
+        return np.vstack([seeds, np.hstack([orders, bits])])
 
     def offspring(self, rng: np.random.Generator, parents: NDArray[np.generic]) -> IntArray:
         """Recombine consecutive pairs, then mutate every child."""

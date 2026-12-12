@@ -39,3 +39,13 @@ def test_dispatching_rules_give_the_hand_computed_points():
 def test_unknown_solver_lists_the_choices():
     with pytest.raises(KeyError, match="nsga2"):
         get_solver("tabu")
+
+
+@pytest.mark.parametrize("name", ["nsga2", "random", "pymoo_nsga2", "pymoo_nsga3"])
+def test_seeding_with_rules_puts_both_rule_points_in_the_archive_history(name):
+    instance = conflict_instance()
+    archive = ArchivingProblem(ReschedulingProblem(instance))
+    settings = SETTINGS.model_copy(update={"seed_with_rules": True})
+    get_solver(name)(instance, archive, settings, np.random.default_rng(0))
+    first = {tuple(p) for p in archive.history[0].objectives.astype(int).tolist()}
+    assert {(78, 0, 0), (46, 0, 1)} <= first
