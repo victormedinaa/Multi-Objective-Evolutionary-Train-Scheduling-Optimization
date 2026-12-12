@@ -1,0 +1,6 @@
+problems: [zdt1, zdt2, zdt3]
+dimensions: 30
+population_size: 100
+generations: 250
+runs: 30
+seed: 2002
