@@ -1,0 +1,45 @@
+{
+  "config": {
+    "algorithms": [
+      "nsga2",
+      "fcfs",
+      "priority",
+      "random",
+      "pymoo_nsga2",
+      "pymoo_nsga3"
+    ],
+    "exact_dir": "results/exact",
+    "instances": [
+      "instances/small_01.json",
+      "instances/small_02.json",
+      "instances/small_03.json",
+      "instances/small_04.json",
+      "instances/small_05.json",
+      "instances/small_06.json"
+    ],
+    "reference": "exact",
+    "runs": 30,
+    "search": {
+      "cancel_probability": null,
+      "crossover_probability": 0.9,
+      "flip_probability": null,
+      "inversion_probability": 0.3,
+      "max_evaluations": 1000,
+      "population_size": 20,
+      "seed_with_rules": false
+    },
+    "seed": 20261212
+  },
+  "git_sha": "a803e2a6fc5efb98a4337b50954c4319067845fc",
+  "packages": {
+    "highspy": "1.16.1",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.5",
+    "pydantic": "2.14.4",
+    "pymoo": "0.6.2",
+    "pyyaml": "6.0.4",
+    "rail-resched": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "seed": 20261212
+}
