@@ -3,7 +3,9 @@
 An instance is one direction of one corridor: stations ``0..S`` joined by sections ``1..S``
 (section ``k`` runs from station ``k-1`` to station ``k``), ``n`` trains in their planned order,
 the assumed infrastructure parameters and one or more disruptions. All times are integer
-minutes after midnight of the service day. See ``docs/model.md`` for the formal model.
+minutes after midnight of the service day, unless ``source["time_unit_s"]`` names a shorter
+unit (headway sensitivity instances, :mod:`rail_resched.data.sensitivity`); fields ending in
+``_min`` then hold that unit. See ``docs/model.md`` for the formal model.
 """
 
 import json
