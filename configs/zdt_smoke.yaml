@@ -1,0 +1,6 @@
+problems: [zdt1]
+dimensions: 10
+population_size: 20
+generations: 10
+runs: 2
+seed: 0
