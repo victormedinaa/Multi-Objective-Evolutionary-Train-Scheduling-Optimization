@@ -1,0 +1,15 @@
+instances:
+  - instances/headway_plus20/small_01.json
+  - instances/headway_plus20/small_02.json
+  - instances/headway_plus20/small_03.json
+  - instances/headway_plus20/small_04.json
+  - instances/headway_plus20/small_05.json
+  - instances/headway_plus20/small_06.json
+reference: exact
+exact_dir: results/exact_headway_plus20
+algorithms: [nsga2, fcfs, priority, random, pymoo_nsga2, pymoo_nsga3]
+runs: 30
+seed: 20261212
+search:
+  max_evaluations: 1000
+  population_size: 20

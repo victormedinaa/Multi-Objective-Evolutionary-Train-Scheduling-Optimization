@@ -1,0 +1,483 @@
+{
+ "format_version": 1,
+ "name": "small_05",
+ "source": {
+  "gtfs": "data/sample/c3_northbound_20261215",
+  "feed_sha256": "ce39a215f67e0f5bffb0ddc87167d38e7f98252f2887f204278495e3df4536cc",
+  "feed_last_modified": "Sat, 12 Dec 2026 03:12:30 GMT",
+  "route_id": "10T0008C3",
+  "service_date": "2026-12-15",
+  "seed": "2026",
+  "weights": "uniform",
+  "assumed": "infrastructure, disruption and passenger weights",
+  "disruption": "delay",
+  "magnitude_min": "40",
+  "time_unit_s": "12",
+  "headway_factor": "4/5"
+ },
+ "infrastructure": {
+  "headway_min": 12,
+  "terminal_platforms": 2,
+  "turnaround_min": 75
+ },
+ "stations": [
+  {
+   "stop_id": "60200",
+   "name": "Aranjuez",
+   "km": 0.0
+  },
+  {
+   "stop_id": "60105",
+   "name": "Ciempozuelos",
+   "km": 13.825
+  },
+  {
+   "stop_id": "60104",
+   "name": "Valdemoro",
+   "km": 20.026
+  },
+  {
+   "stop_id": "60103",
+   "name": "Pinto",
+   "km": 26.173
+  },
+  {
+   "stop_id": "60102",
+   "name": "Getafe-Industrial",
+   "km": 33.173
+  },
+  {
+   "stop_id": "60109",
+   "name": "El Casar",
+   "km": 34.606
+  },
+  {
+   "stop_id": "60101",
+   "name": "San Crist\u00f3bal Industrial",
+   "km": 36.351
+  },
+  {
+   "stop_id": "60107",
+   "name": "San Crist\u00f3bal de los \u00c1ngeles",
+   "km": 38.08
+  },
+  {
+   "stop_id": "60100",
+   "name": "Madrid-Villaverde Bajo",
+   "km": 39.221
+  },
+  {
+   "stop_id": "18000",
+   "name": "Madrid-Atocha Cercan\u00edas",
+   "km": 45.238
+  },
+  {
+   "stop_id": "18101",
+   "name": "Sol",
+   "km": 46.848
+  },
+  {
+   "stop_id": "18002",
+   "name": "Madrid-Nuevos Ministerios",
+   "km": 50.275
+  },
+  {
+   "stop_id": "17000",
+   "name": "Madrid-Chamart\u00edn-Clara Campoamor",
+   "km": 53.119
+  }
+ ],
+ "trains": [
+  {
+   "trip_id": "1048M20037C3",
+   "scheduled_arrival": [
+    3105,
+    3150,
+    3175,
+    3200,
+    3225,
+    3235,
+    3250,
+    3265,
+    3280,
+    3325,
+    3340,
+    3365,
+    3395
+   ],
+   "scheduled_departure": [
+    3105,
+    3150,
+    3175,
+    3200,
+    3225,
+    3235,
+    3250,
+    3265,
+    3280,
+    3330,
+    3340,
+    3365,
+    3395
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 150
+  },
+  {
+   "trip_id": "1048M20039C3",
+   "scheduled_arrival": [
+    3255,
+    3300,
+    3325,
+    3350,
+    3375,
+    3385,
+    3400,
+    3415,
+    3430,
+    3475,
+    3490,
+    3515,
+    3545
+   ],
+   "scheduled_departure": [
+    3255,
+    3300,
+    3325,
+    3350,
+    3375,
+    3385,
+    3400,
+    3415,
+    3430,
+    3480,
+    3490,
+    3515,
+    3545
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 150
+  },
+  {
+   "trip_id": "1048M20041C3",
+   "scheduled_arrival": [
+    3405,
+    3450,
+    3475,
+    3500,
+    3525,
+    3535,
+    3550,
+    3565,
+    3580,
+    3625,
+    3640,
+    3665,
+    3695
+   ],
+   "scheduled_departure": [
+    3405,
+    3450,
+    3475,
+    3500,
+    3525,
+    3535,
+    3550,
+    3565,
+    3580,
+    3630,
+    3640,
+    3665,
+    3695
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 150
+  },
+  {
+   "trip_id": "1048M20043C3",
+   "scheduled_arrival": [
+    3555,
+    3600,
+    3625,
+    3650,
+    3675,
+    3685,
+    3700,
+    3715,
+    3730,
+    3775,
+    3790,
+    3815,
+    3845
+   ],
+   "scheduled_departure": [
+    3555,
+    3600,
+    3625,
+    3650,
+    3675,
+    3685,
+    3700,
+    3715,
+    3730,
+    3780,
+    3790,
+    3815,
+    3845
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 150
+  },
+  {
+   "trip_id": "1048M20045C3",
+   "scheduled_arrival": [
+    3705,
+    3750,
+    3775,
+    3800,
+    3825,
+    3835,
+    3850,
+    3865,
+    3880,
+    3925,
+    3940,
+    3965,
+    3995
+   ],
+   "scheduled_departure": [
+    3705,
+    3750,
+    3775,
+    3800,
+    3825,
+    3835,
+    3850,
+    3865,
+    3880,
+    3930,
+    3940,
+    3965,
+    3995
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 100
+  },
+  {
+   "trip_id": "1048M20047C3",
+   "scheduled_arrival": [
+    3805,
+    3850,
+    3875,
+    3900,
+    3925,
+    3935,
+    3950,
+    3965,
+    3980,
+    4025,
+    4040,
+    4065,
+    4095
+   ],
+   "scheduled_departure": [
+    3805,
+    3850,
+    3875,
+    3900,
+    3925,
+    3935,
+    3950,
+    3965,
+    3980,
+    4030,
+    4040,
+    4065,
+    4095
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 100
+  },
+  {
+   "trip_id": "1048M20049C3",
+   "scheduled_arrival": [
+    3905,
+    3950,
+    3975,
+    4000,
+    4025,
+    4035,
+    4050,
+    4065,
+    4080,
+    4125,
+    4145,
+    4170,
+    4200
+   ],
+   "scheduled_departure": [
+    3905,
+    3950,
+    3975,
+    4000,
+    4025,
+    4035,
+    4050,
+    4065,
+    4080,
+    4135,
+    4145,
+    4170,
+    4200
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 100
+  },
+  {
+   "trip_id": "1048M20051C3",
+   "scheduled_arrival": [
+    4005,
+    4050,
+    4075,
+    4100,
+    4125,
+    4135,
+    4150,
+    4165,
+    4180,
+    4225,
+    4245,
+    4270,
+    4300
+   ],
+   "scheduled_departure": [
+    4005,
+    4050,
+    4075,
+    4100,
+    4125,
+    4135,
+    4150,
+    4165,
+    4180,
+    4235,
+    4245,
+    4270,
+    4300
+   ],
+   "weights": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "cancellation_penalty_min": 75
+  }
+ ],
+ "delays": [
+  {
+   "train": 3,
+   "minutes": 200
+  }
+ ],
+ "blockages": []
+}
