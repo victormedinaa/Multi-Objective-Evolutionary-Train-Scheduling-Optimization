@@ -1,0 +1,11 @@
+{
+  "route_id": "10T0008C3",
+  "service_date": "2026-12-15",
+  "feed": {
+    "url": "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip",
+    "sha256": "ce39a215f67e0f5bffb0ddc87167d38e7f98252f2887f204278495e3df4536cc",
+    "size_bytes": 15622457,
+    "last_modified": "Sat, 12 Dec 2026 03:12:30 GMT",
+    "fetched_utc": "2026-12-12T17:30:33+00:00"
+  }
+}
