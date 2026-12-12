@@ -218,9 +218,10 @@ def _aggregate_lines(
         f"evaluations, {config.runs} runs per stochastic algorithm, {instances} instances. "
         f"Comparisons are against `{baseline}` (two-sided rank-sum on IGD+, Holm-corrected "
         f"over all cells, alpha {SIGNIFICANCE}). A12 = P(algorithm IGD+ > {baseline} IGD+); "
-        f"above 0.5 means `{baseline}` is better.",
+        f"above 0.5 means `{baseline}` is better. IGD+ is pooled as a median because "
+        "normalisation scales differ between instances; per-instance means follow.",
         "",
-        "| Algorithm | IGD+ mean ± std | HV ratio mean ± std | Exact points found | "
+        "| Algorithm | IGD+ median [IQR] | HV ratio mean ± std | Reference points found | "
         f"Instances where `{baseline}` is better / worse / no difference | Median A12 |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
@@ -228,7 +229,7 @@ def _aggregate_lines(
         subset = [s for s in scores if s.algorithm == algorithm]
         own = [c for c in cells if c.algorithm == algorithm]
         found = 100 * np.mean([s.found_fraction for s in subset])
-        igd, hv = _pm([s.igd_plus for s in subset]), _pm([s.hv_ratio for s in subset])
+        igd, hv = _median_iqr([s.igd_plus for s in subset]), _pm([s.hv_ratio for s in subset])
         lines.append(
             f"| {algorithm} | {igd} | {hv} | {found:.1f} % | {_tally(algorithm, baseline, own)} |"
         )
@@ -261,6 +262,11 @@ def _instance_lines(baseline: str, name: str, cells: list[CellSummary]) -> list[
             f"{c.hv_mean:.3f} ± {c.hv_std:.3f} | {100 * c.found_mean:.0f} % | {a} | {p} |"
         )
     return lines
+
+
+def _median_iqr(values: list[float]) -> str:
+    low, mid, high = np.percentile(values, [25, 50, 75])
+    return f"{mid:.3f} [{low:.3f}, {high:.3f}]"
 
 
 def _pm(values: list[float]) -> str:
