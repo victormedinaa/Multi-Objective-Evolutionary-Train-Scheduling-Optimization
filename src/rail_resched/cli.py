@@ -6,6 +6,7 @@ import argparse
 import logging
 from collections.abc import Callable, Sequence
 from datetime import date
+from fractions import Fraction
 from pathlib import Path
 
 from rail_resched import commands
@@ -80,6 +81,18 @@ def _add_make_scenario(sub: argparse._SubParsersAction[argparse.ArgumentParser])
     p.set_defaults(handler=commands.make_scenario)
 
 
+def _add_scale_headway(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    p = sub.add_parser(
+        "scale-headway", help="copy instances with the minimum headway scaled, for sensitivity"
+    )
+    p.add_argument("--instances", type=Path, nargs="+", required=True, help="instance JSON files")
+    p.add_argument(
+        "--factor", type=Fraction, required=True, help="headway multiplier, for example 0.8"
+    )
+    p.add_argument("--out", type=Path, required=True, help="output directory")
+    p.set_defaults(handler=commands.scale_headway_instances)
+
+
 def _add_exact(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser("exact", help="exact Pareto fronts by epsilon-constraint MILP (HiGHS)")
     p.add_argument("--instances", type=Path, nargs="+", required=True, help="instance JSON files")
@@ -151,6 +164,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_fetch_gtfs,
         _add_slice_gtfs,
         _add_make_scenario,
+        _add_scale_headway,
         _add_exact,
         _add_solve,
         _add_experiment,

@@ -84,3 +84,14 @@ def test_make_scenario_reproduces_committed_instances(tmp_path):
 def test_missing_scenario_fails_loudly(tmp_path):
     with pytest.raises(FileNotFoundError, match="instance file not found"):
         main(["solve", "--scenario", str(tmp_path / "x.json"), "--out", str(tmp_path)])
+
+
+def test_scale_headway_writes_paired_instances(tmp_path):
+    paths = tiny_instances(tmp_path)
+    out = tmp_path / "shorter"
+    args = ["scale-headway", "--instances", *map(str, paths), "--factor", "0.8", "--out", str(out)]
+    assert main(args) == 0
+    for path in paths:
+        scaled = json.loads((out / path.name).read_text())
+        assert scaled["infrastructure"]["headway_min"] == 12
+        assert scaled["source"]["headway_factor"] == "4/5"

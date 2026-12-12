@@ -15,6 +15,7 @@ from rail_resched.config import load_config
 from rail_resched.data.fetch import fetch_gtfs
 from rail_resched.data.sample import SOURCE_FILE, slice_feed
 from rail_resched.data.scenario import build_instance_set, load_instance_set_config
+from rail_resched.data.sensitivity import scale_headway
 from rail_resched.experiment.analysis import (
     convergence,
     load_experiment,
@@ -82,6 +83,14 @@ def make_scenario(args: argparse.Namespace) -> int:
     for instance in build_instance_set(config, source):
         save_instance(instance, args.out / f"{instance.name}.json")
     LOGGER.info("wrote instances to %s", args.out)
+    return 0
+
+
+def scale_headway_instances(args: argparse.Namespace) -> int:
+    """Write copies of instances with the minimum headway scaled by a factor."""
+    for path in args.instances:
+        save_instance(scale_headway(load_instance(path), args.factor), args.out / path.name)
+    LOGGER.info("wrote %d instances to %s", len(args.instances), args.out)
     return 0
 
 
