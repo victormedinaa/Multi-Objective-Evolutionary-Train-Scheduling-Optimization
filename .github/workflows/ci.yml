@@ -16,3 +16,9 @@ jobs:
       - run: uv run mypy src
       - run: uv run pytest
       - run: uv run rail-resched check-config --config configs/smoke.yaml --out results/smoke
+      - run: uv run rail-resched solve --scenario instances/small_01.json --algo nsga2 --config configs/smoke.yaml --out results/smoke/quickstart
+      - run: uv run rail-resched plot --run results/smoke/quickstart --kind marey
+      - run: uv run rail-resched exact --instances instances/small_01.json instances/small_02.json --out results/smoke/exact --jobs 2
+      - run: uv run rail-resched experiment --config configs/experiment_smoke.yaml --out results/smoke/grid --jobs 2
+      - run: uv run rail-resched analyse --run results/smoke/grid --figures results/smoke/figures
+      - run: uv run rail-resched validate-zdt --config configs/zdt_smoke.yaml --out results/smoke/zdt --jobs 2
