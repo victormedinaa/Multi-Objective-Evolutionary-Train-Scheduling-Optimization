@@ -147,7 +147,12 @@ The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather 
 - The exact fronts are small: 1 to 4 points. With three integer objectives and 8 trains the trade-off space is coarse, and on small_04 the front is the planned order alone, which makes IGD+ there an absolute rather than normalised distance.
 - Only origin delays and section blockages are modelled. Short-turning is not, and overtaking is only possible at the origin.
 - C3 shares the Atocha to Chamartín tunnel with C4 in reality; C4 trains are not modelled.
-- Headway, platforms, turnaround, scenario magnitudes and passenger weights are assumptions (table above). A 2018 Renfe dataset of boardings per station and half-hour exists but does not split by line or direction; I kept uniform weights.
+- Every value the timetable does not give is an assumption. Running times, dwell times and the cancellation penalty (the gap to the next scheduled C3 departure) come from the GTFS feed; the rest does not:
+  - minimum headway 3 min: assumed, no open source. GTFS has no headways and I found no published value for C3. The sensitivity check below moves it by 20 % either way.
+  - terminal platforms at Chamartín 2: assumed, no open source.
+  - turnaround 15 min: assumed, no open source.
+  - primary delays of 5, 10, 20 and 40 min and blockages of 15, 30 and 60 min: assumed scenario parameters, no open source. They are not observed delays; calibrating them from the realtime feed is pending.
+  - passenger weights uniform (1 per train and alighting station): assumed. Renfe publishes [Volumen de Viajeros por Franja Horaria (Madrid)](https://data.renfe.com/dataset/volumen-de-viajeros-por-franja-horaria-madrid) (CC BY 4.0), boardings and alightings per station and half-hour for 2018, but it does not split by line or direction, so turning it into per-train weights would need further assumptions on six-year-old data. `weights` is a config field.
 - Medium and large instances only have a union reference, built from the algorithms in the same grid, so `results/union` and `results/union_seeded` are not comparable to each other.
 - The budget of 1,000 evaluations and the operator rates are reasonable defaults, not tuned.
 
