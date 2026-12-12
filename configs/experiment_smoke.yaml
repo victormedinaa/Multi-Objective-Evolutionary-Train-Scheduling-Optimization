@@ -1,0 +1,11 @@
+instances:
+  - instances/small_01.json
+  - instances/small_02.json
+reference: exact
+exact_dir: results/smoke/exact
+algorithms: [nsga2, fcfs, priority, random, pymoo_nsga2, pymoo_nsga3]
+runs: 3
+seed: 0
+search:
+  max_evaluations: 100
+  population_size: 10
