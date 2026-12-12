@@ -10,13 +10,21 @@ requires-python = ">=3.12"
 dependencies = [
     "gtfs-realtime-bindings>=3.0,<4",
     "httpx>=0.28,<1",
+    "matplotlib>=3.9,<4",
     "numpy>=2.0,<3",
     "pydantic>=2.7,<3",
+    "pymoo>=0.6.2,<0.7",
     "pyyaml>=6.0,<7",
+    "scipy>=1.14,<2",
 ]
 
 [project.scripts]
 rail-resched = "rail_resched.cli:main"
+
+[project.optional-dependencies]
+exact = [
+    "highspy>=1.16,<2",
+]
 
 [dependency-groups]
 dev = [
