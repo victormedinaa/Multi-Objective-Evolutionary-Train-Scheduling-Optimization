@@ -1,7 +1,10 @@
 """Score stored runs against reference fronts and build the result tables.
 
 Deterministic rules run once; for the statistics their value is repeated once per seed of the
-stochastic algorithms, which is what rerunning them would give.
+stochastic algorithms, which is what rerunning them would give. IGD+ and the hypervolume ratio
+are undefined (NaN) on an instance whose reference front is a single point; such an instance
+keeps its found fraction but is left out of the IGD+ and hypervolume columns, the rank-sum
+tests and the Holm family.
 """
 
 import csv
@@ -14,7 +17,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from rail_resched.evaluation.indicators import Normaliser, igd_plus, score
+from rail_resched.evaluation.indicators import normalised_igd_plus, score
 from rail_resched.evaluation.stats import a12, holm, rank_sum_p
 from rail_resched.experiment.grid import ExperimentConfig, run_path
 from rail_resched.experiment.records import RunRecord, as_points, load_exact, load_run
@@ -24,6 +27,7 @@ from rail_resched.solvers.registry import DETERMINISTIC
 LOGGER = logging.getLogger(__name__)
 SIGNIFICANCE = 0.05
 NO_EFFECT = 0.5
+NAN = float("nan")
 
 
 @dataclass(frozen=True)
@@ -131,7 +135,7 @@ def summarise(config: ExperimentConfig, scores: list[RunScore]) -> list[CellSumm
             subset = [s for s in scores if s.instance == name and s.algorithm == algorithm]
             values = _values(scores, name, algorithm, config.runs)
             cells.append(_cell(name, algorithm, subset, values, reference))
-    compared = [i for i, c in enumerate(cells) if c.algorithm != baseline]
+    compared = [i for i, c in enumerate(cells) if c.algorithm != baseline and not np.isnan(c.p_raw)]
     adjusted = holm([cells[i].p_raw for i in compared])
     for i, p in zip(compared, adjusted, strict=True):
         cells[i] = replace(cells[i], p_holm=p)
@@ -143,6 +147,7 @@ def _cell(
 ) -> CellSummary:
     igd = [s.igd_plus for s in subset]
     hv = [s.hv_ratio for s in subset]
+    undefined = bool(np.isnan(igd).all())
     return CellSummary(
         instance=name,
         algorithm=algorithm,
@@ -152,9 +157,9 @@ def _cell(
         hv_mean=float(np.mean(hv)),
         hv_std=_std(hv),
         found_mean=float(np.mean([s.found_fraction for s in subset])),
-        a12_vs_baseline=a12(values, reference),
-        p_raw=rank_sum_p(values, reference),
-        p_holm=1.0,
+        a12_vs_baseline=NAN if undefined else a12(values, reference),
+        p_raw=NAN if undefined else rank_sum_p(values, reference),
+        p_holm=NAN if undefined else 1.0,
     )
 
 
@@ -170,15 +175,18 @@ def _values(scores: list[RunScore], name: str, algorithm: str, runs: int) -> lis
 def convergence(
     config: ExperimentConfig, run_dir: Path, fronts: dict[str, NDArray[np.float64]]
 ) -> list[dict[str, float | str]]:
-    """Median normalised IGD+ over runs at every evaluation count, per instance and algorithm."""
+    """Median normalised IGD+ over runs at every evaluation count, per instance and algorithm.
+
+    Instances with a single-point reference front have no normalised IGD+ and are skipped.
+    """
     rows: list[dict[str, float | str]] = []
     for name, front in fronts.items():
-        normalise = Normaliser.from_front(front)
-        reference = normalise(front)
+        if len(front) == 1:
+            continue
         curves: dict[tuple[str, int], list[float]] = {}
         for record in _records(config, run_dir, name):
             for evaluations, points in record.history:
-                value = igd_plus(normalise(as_points(points)), reference)
+                value = normalised_igd_plus(as_points(points), front)
                 curves.setdefault((record.algorithm, evaluations), []).append(value)
         rows += [
             {
@@ -216,13 +224,16 @@ def _aggregate_lines(
 ) -> list[str]:
     baseline = config.algorithms[0]
     instances = len({c.instance for c in cells})
+    single = sorted({c.instance for c in cells if np.isnan(c.igd_mean)})
     lines = [
         f"Reference: {config.reference} front. Budget {config.search.max_evaluations} "
         f"evaluations, {config.runs} runs per stochastic algorithm, {instances} instances. "
         f"Comparisons are against `{baseline}` (two-sided rank-sum on IGD+, Holm-corrected "
         f"over all cells, alpha {SIGNIFICANCE}). A12 = P(algorithm IGD+ > {baseline} IGD+); "
-        f"above 0.5 means `{baseline}` is better. IGD+ is pooled as a median because "
-        "normalisation scales differ between instances; per-instance means follow.",
+        f"above 0.5 means `{baseline}` is better. IGD+ and HV are computed on objectives "
+        "normalised by the reference front's ideal and nadir points; an objective with no "
+        "range on the front is dropped. IGD+ is pooled as a median, per-instance means follow. "
+        f"{_single_point_note(single)}",
         "",
         "| Algorithm | IGD+ median [IQR] | HV ratio mean ± std | Reference points found | "
         "Runs that kept the planned order | "
@@ -234,14 +245,16 @@ def _aggregate_lines(
         own = [c for c in cells if c.algorithm == algorithm]
         found = 100 * np.mean([s.found_fraction for s in subset])
         planned = f"{sum(s.found_planned for s in subset)} / {len(subset)}"
-        igd, hv = _median_iqr([s.igd_plus for s in subset]), _pm([s.hv_ratio for s in subset])
+        igd = _median_iqr(_finite([s.igd_plus for s in subset]))
+        hv = _pm(_finite([s.hv_ratio for s in subset]))
         tally = _tally(algorithm, baseline, own)
         lines.append(f"| {algorithm} | {igd} | {hv} | {found:.1f} % | {planned} | {tally} |")
     return lines
 
 
 def _tally(algorithm: str, baseline: str, own: list[CellSummary]) -> str:
-    if algorithm == baseline:
+    own = [c for c in own if not np.isnan(c.a12_vs_baseline)]
+    if algorithm == baseline or not own:
         return "n/a | n/a"
     significant = [c for c in own if c.p_holm < SIGNIFICANCE]
     better = sum(c.a12_vs_baseline > NO_EFFECT for c in significant)
@@ -259,19 +272,38 @@ def _instance_lines(baseline: str, name: str, cells: list[CellSummary]) -> list[
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for c in (c for c in cells if c.instance == name):
-        p = "n/a" if c.algorithm == baseline else f"{c.p_holm:.2g}"
-        a = "n/a" if c.algorithm == baseline else f"{c.a12_vs_baseline:.2f}"
+        compared = c.algorithm != baseline and not np.isnan(c.p_holm)
+        p = f"{c.p_holm:.2g}" if compared else "n/a"
+        a = f"{c.a12_vs_baseline:.2f}" if compared else "n/a"
+        igd = "n/a" if np.isnan(c.igd_mean) else f"{c.igd_mean:.3f} ± {c.igd_std:.3f}"
+        hv = "n/a" if np.isnan(c.hv_mean) else f"{c.hv_mean:.3f} ± {c.hv_std:.3f}"
         lines.append(
-            f"| {c.algorithm} | {c.runs} | {c.igd_mean:.3f} ± {c.igd_std:.3f} | "
-            f"{c.hv_mean:.3f} ± {c.hv_std:.3f} | {100 * c.found_mean:.0f} % | {a} | {p} |"
+            f"| {c.algorithm} | {c.runs} | {igd} | {hv} | {100 * c.found_mean:.0f} % | {a} | {p} |"
         )
     return lines
 
 
+def _single_point_note(instances: list[str]) -> str:
+    if not instances:
+        return "No reference front is a single point."
+    return (
+        f"Single-point reference fronts ({', '.join(instances)}) have no range to normalise by: "
+        "they count in the found column only, not in IGD+, HV or the tests."
+    )
+
+
+def _finite(values: list[float]) -> list[float]:
+    return [v for v in values if not np.isnan(v)]
+
+
 def _median_iqr(values: list[float]) -> str:
+    if not values:
+        return "n/a"
     low, mid, high = np.percentile(values, [25, 50, 75])
     return f"{mid:.3f} [{low:.3f}, {high:.3f}]"
 
 
 def _pm(values: list[float]) -> str:
+    if not values:
+        return "n/a"
     return f"{np.mean(values):.3f} ± {_std(values):.3f}"

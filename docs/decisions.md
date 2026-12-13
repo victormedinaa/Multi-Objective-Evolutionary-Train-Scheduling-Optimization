@@ -109,9 +109,13 @@ Choice: 1,000 evaluations per run with population 20 (50 generations), about 0.9
 
 ## Normalisation for IGD+ and hypervolume
 
-Choice: per instance, map the exact front's ideal point to 0 and its nadir to 1; an objective with zero range on the front is divided by 1. Hypervolume uses the fixed reference point 1.1 in every normalised objective and is reported as a ratio to the exact front's hypervolume. Points beyond the reference contribute nothing.
+Context: the first version divided an objective with zero range on the front by 1, so on small_04 (a single-point front) and in the flat third objective of small_02 and small_06 IGD+ mixed raw units into the normalised ones. Values then depended on the time unit and could not be compared across instances or with the 12 s sensitivity instances.
 
-Consequence: on small_04, whose exact front is one point, IGD+ is in raw objective units and much larger than elsewhere. The pooled table therefore uses the median IGD+, and per-instance tables use means.
+Options: divide a flat objective by 1 (unit-dependent), by a scale taken from outside the front such as the planned solution (not the front's own ideal and nadir), or drop it.
+
+Choice: every IGD+ and hypervolume value is computed on objectives normalised by the reference front of its instance, mapping the front's ideal point to 0 and its nadir point to 1. The reference front is the exact front on small instances and the union front of the grid on medium and large ones, so union scores are normalised by the union front's ideal and nadir. An objective whose ideal equals its nadir is dropped: it contributes 0 to IGD+ distances and is not an axis of the hypervolume. A single-point front drops every objective, so IGD+ and the hypervolume ratio are undefined (NaN) there; such an instance is reported by the share of runs that found its point and is left out of the IGD+ and hypervolume columns, the rank-sum tests and the Holm family. Hypervolume uses the reference point 1.1 in every kept objective and is reported as a ratio to the reference front's hypervolume. The ZDT check keeps raw IGD+ and the fixed point (1.1, 1.1): it compares my NSGA-II with pymoo on one problem at a time, so no cross-instance comparison depends on it.
+
+Consequence: IGD+ and the hypervolume ratio are unchanged when an objective is rescaled (a property test multiplies the weighted delay by 5, the 12 s unit) and comparable across instances. A solution worse than the front only in a dropped objective is not penalised; the found column still counts it as a miss. small_04 no longer enters the IGD+ tests, which removes the one instance where first come, first served beat unaided NSGA-II on IGD+; its found column carries that result instead. In the unaided union grid five of the six union fronts are the single planned-order point that both rules return, so only medium_03 is tested on IGD+ there; the found column shows that no evolutionary run reaches the other five.
 
 ## Seeding with dispatching rules
 
@@ -137,6 +141,6 @@ Options: round to 2 and 4 min (± 33 %), move the whole model to seconds, or res
 
 Choice: `scale-headway` multiplies every time of an instance by 5, so one unit is 12 s, and records `time_unit_s` and `headway_factor` in its `source`. Simulator and MILP are linear in time, so a rescaled instance has the same fronts with the weighted delay multiplied by 5; a property test checks this on random instances. Trains, weights and disruptions are those of the headline instances, which makes the comparison paired.
 
-Consequence: weighted delays in `results/exact_headway_*` are in passenger-12 s units. Normalised IGD+ and hypervolume ratio are unit-free, except on small_04, whose single-point front leaves IGD+ in raw units.
+Consequence: weighted delays in `results/exact_headway_*` are in passenger-12 s units. Normalised IGD+ and hypervolume ratio are unit-free (see Normalisation for IGD+ and hypervolume).
 
 Status: accepted on 2026-12-13.

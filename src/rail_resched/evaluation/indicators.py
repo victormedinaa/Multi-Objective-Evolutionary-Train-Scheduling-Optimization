@@ -1,4 +1,4 @@
-"""Hypervolume, IGD+ and the normalisation used for the headline table.
+"""Hypervolume, IGD+ and the normalisation used for every result table.
 
 IGD+ follows Ishibuchi et al. (2015): the distance from a reference point ``z`` to a solution
 ``a`` counts only the objectives in which ``a`` is worse, ``sqrt(sum(max(a - z, 0)^2))``.
@@ -54,8 +54,13 @@ def igd_plus(points: FloatArray, reference_front: FloatArray) -> float:
 class Normaliser:
     """Affine map sending the reference front's ideal point to 0 and its nadir point to 1.
 
-    Objectives whose range on the reference front is zero are divided by 1 instead, so a
-    single-point front still gives finite values.
+    Only objectives with a positive range on the reference front are kept. An objective whose
+    ideal equals its nadir is dropped, so it contributes 0 to IGD+ distances and is not an axis
+    of the hypervolume; a solution that is worse than the front only in such an objective is
+    therefore not penalised by either indicator. Every kept value is a fraction of the front's
+    own range, which makes indicators comparable across instances and unchanged when an
+    objective is rescaled, for example from minutes to 12 s units. A single-point front keeps
+    no objective at all.
     """
 
     ideal: FloatArray
@@ -66,20 +71,37 @@ class Normaliser:
         """Use the ideal and nadir points of ``front``."""
         return cls(front.min(axis=0), front.max(axis=0))
 
+    @property
+    def kept(self) -> NDArray[np.bool_]:
+        """Mask of the objectives with ``nadir > ideal``, shape ``(k,)``."""
+        return np.asarray(self.nadir > self.ideal)
+
     def __call__(self, points: FloatArray) -> FloatArray:
-        """Normalise points of shape ``(m, k)``."""
-        span = np.where(self.nadir > self.ideal, self.nadir - self.ideal, 1.0)
-        return (points - self.ideal) / span
+        """Normalise points of shape ``(m, k)`` to shape ``(m, kept.sum())``."""
+        kept = self.kept
+        return (points[:, kept] - self.ideal[kept]) / (self.nadir[kept] - self.ideal[kept])
 
     @property
     def reference(self) -> FloatArray:
-        """Fixed hypervolume reference point, 1.1 in every normalised objective."""
-        return np.full(len(self.ideal), REFERENCE_OFFSET)
+        """Fixed hypervolume reference point, 1.1 in every kept normalised objective."""
+        return np.full(int(self.kept.sum()), REFERENCE_OFFSET)
+
+
+def normalised_igd_plus(points: FloatArray, reference_front: FloatArray) -> float:
+    """IGD+ of ``points`` in the space normalised by ``reference_front``; NaN for a single point."""
+    normalise = Normaliser.from_front(reference_front)
+    if not normalise.kept.any():
+        return float("nan")
+    return igd_plus(normalise(points), normalise(reference_front))
 
 
 @dataclass(frozen=True)
 class FrontScores:
-    """Indicators of an approximation against a reference front."""
+    """Indicators of an approximation against a reference front.
+
+    ``igd_plus`` and ``hv_ratio`` are NaN when the reference front is a single point, because
+    no objective then has a range to normalise by.
+    """
 
     igd_plus: float
     hv_ratio: float
@@ -89,16 +111,21 @@ class FrontScores:
 def score(points: FloatArray, reference_front: FloatArray) -> FrontScores:
     """IGD+ and hypervolume ratio in normalised space, and the fraction of reference points hit.
 
-    The hypervolume ratio is ``HV(points) / HV(reference_front)`` with the reference point at
-    1.1 in normalised space; it equals 1 when the reference front is found.
+    Both indicators use :class:`Normaliser` built from ``reference_front``: the exact front on
+    small instances, the union front of the grid on larger ones. The hypervolume ratio is
+    ``HV(points) / HV(reference_front)`` with the reference point at 1.1 in normalised space; it
+    equals 1 when the reference front is found.
     """
-    normalise = Normaliser.from_front(reference_front)
-    approx, reference = normalise(points), normalise(reference_front)
     found = {tuple(p) for p in points.tolist()}
     hits = sum(tuple(p) in found for p in reference_front.tolist())
+    found_fraction = hits / len(reference_front)
+    normalise = Normaliser.from_front(reference_front)
+    if not normalise.kept.any():
+        return FrontScores(float("nan"), float("nan"), found_fraction)
+    approx, reference = normalise(points), normalise(reference_front)
     return FrontScores(
         igd_plus=igd_plus(approx, reference),
         hv_ratio=hypervolume(approx, normalise.reference)
         / hypervolume(reference, normalise.reference),
-        found_fraction=hits / len(reference_front),
+        found_fraction=found_fraction,
     )
