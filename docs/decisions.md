@@ -30,6 +30,8 @@ Transitland's listing of the Renfe Cercanías GTFS-RT feed (https://www.transit.
 
 Choice: raw snapshots stay out of git; if delays are calibrated, only fitted distribution parameters are committed, with the attribution "Origen de los datos: Renfe Operadora".
 
+Status: accepted on 2026-12-13. The README cites the Transitland listing and states that data.renfe.com/legal does not confirm it.
+
 ## trip_id match rate
 
 Not measured. It needs the static `fomento_transit.zip`; `collect-rt --summarize --static-gtfs <zip>` computes it from stored snapshots and writes it to `summary.json`.
@@ -136,3 +138,5 @@ Options: round to 2 and 4 min (± 33 %), move the whole model to seconds, or res
 Choice: `scale-headway` multiplies every time of an instance by 5, so one unit is 12 s, and records `time_unit_s` and `headway_factor` in its `source`. Simulator and MILP are linear in time, so a rescaled instance has the same fronts with the weighted delay multiplied by 5; a property test checks this on random instances. Trains, weights and disruptions are those of the headline instances, which makes the comparison paired.
 
 Consequence: weighted delays in `results/exact_headway_*` are in passenger-12 s units. Normalised IGD+ and hypervolume ratio are unit-free, except on small_04, whose single-point front leaves IGD+ in raw units.
+
+Status: accepted on 2026-12-13.
