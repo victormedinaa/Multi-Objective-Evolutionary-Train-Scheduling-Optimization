@@ -12,20 +12,20 @@ When one train on the C3 corridor is late or a section is closed for a while, th
 
 Every algorithm runs twice on the same instances with the same seeds and budget (1,000 evaluations, 30 runs per stochastic algorithm, the deterministic rules once). The unaided run starts from random decisions. The seeded run puts the first-come-first-served and earliest-ready-first decisions in the first population. That one change separates finding half of the front from finding all of it.
 
-**Small instances, exact fronts.** Six 8-train instances, each with a front proven by an epsilon-constraint MILP and cross-checked by enumerating all 109,601 decisions. IGD+ and hypervolume are normalised per instance by the exact front.
+**Small instances, exact fronts.** Six 8-train instances, each with a front proven by an epsilon-constraint MILP and cross-checked by enumerating all 109,601 decisions. IGD+ and hypervolume are computed on objectives normalised by each instance's exact front (ideal point 0, nadir 1); an objective with no range on the front is dropped. small_04's front is a single point, so it has no IGD+ or hypervolume and counts only in the found columns.
 
 | Algorithm | Unaided: exact points found | Unaided: IGD+ median [IQR] | Unaided: HV ratio | Unaided: runs that kept the planned order | Seeded: exact points found | Seeded: IGD+ median [IQR] | Seeded: HV ratio |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| NSGA-II (this repo) | 52.0 % | 0.463 [0.000, 1.251] | 0.551 ± 0.419 | 82 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
-| pymoo NSGA-II | 58.3 % | 0.191 [0.000, 1.151] | 0.605 ± 0.427 | 89 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
-| pymoo NSGA-III | 59.0 % | 0.214 [0.000, 0.667] | 0.617 ± 0.407 | 95 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
-| Random search | 1.5 % | 3.575 [1.958, 21.477] | 0.021 ± 0.109 | 2 / 180 | 64.2 % | 0.333 [0.333, 0.500] | 0.621 ± 0.195 |
-| First come, first served | 48.6 % | 0.512 [0.500, 0.526] | 0.518 ± 0.259 | 6 / 6 | not rerun | n/a | n/a |
-| Earliest ready first | 48.6 % | 0.570 [0.500, 0.675] | 0.457 ± 0.305 | 3 / 6 | not rerun | n/a | n/a |
+| NSGA-II (this repo) | 52.0 % | 0.354 [0.000, 0.736] | 0.561 ± 0.400 | 82 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
+| pymoo NSGA-II | 58.3 % | 0.203 [0.000, 0.729] | 0.613 ± 0.411 | 89 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
+| pymoo NSGA-III | 59.0 % | 0.263 [0.000, 0.667] | 0.627 ± 0.385 | 95 / 180 | 100.0 % | 0.000 [0.000, 0.000] | 1.000 ± 0.000 |
+| Random search | 1.5 % | 2.916 [1.534, 5.775] | 0.018 ± 0.087 | 2 / 180 | 64.2 % | 0.363 [0.333, 0.500] | 0.546 ± 0.106 |
+| First come, first served | 48.6 % | 0.524 [0.500, 0.527] | 0.422 ± 0.120 | 6 / 6 | not rerun | n/a | n/a |
+| Earliest ready first | 48.6 % | 0.639 [0.500, 0.687] | 0.348 ± 0.167 | 3 / 6 | not rerun | n/a | n/a |
 
-Sources: `results/small_exact/table.md` (unaided) and `results/small_exact_seeded/table.md` (seeded); both have per-instance means, Vargha-Delaney A12 and Holm-adjusted p-values of a two-sided Mann-Whitney rank-sum test against my NSGA-II. HV ratio is mean ± std over all runs and instances. The rules do not depend on seeding, so the seeded grid does not rerun them.
+Sources: `results/small_exact/table.md` (unaided) and `results/small_exact_seeded/table.md` (seeded); both have per-instance means, Vargha-Delaney A12 and Holm-adjusted p-values of a two-sided Mann-Whitney rank-sum test against my NSGA-II. IGD+ and HV ratio pool all runs on the five instances with more than one exact point; the found columns pool all six. The rules do not depend on seeding, so the seeded grid does not rerun them.
 
-Unaided, my NSGA-II beats random search on all six instances and cannot be told apart from pymoo's NSGA-II or NSGA-III on any. Against first come, first served it is no better on five instances and worse on one (small_04, whose front is the planned order alone). The planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs. Seeded, all three evolutionary algorithms return every exact point in all 180 runs, and NSGA-II beats seeded random search on five of six instances.
+Unaided, on the five instances with an IGD+, my NSGA-II beats random search on all five and cannot be told apart from pymoo's NSGA-II, NSGA-III or first come, first served on any. On small_04, whose front is the planned order alone, first come, first served returns that point and 15 of 30 unaided NSGA-II runs do. The planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs. Seeded, all three evolutionary algorithms return every exact point in all 180 runs, and NSGA-II beats seeded random search on all five instances with an IGD+.
 
 **Medium and large instances, union fronts.** Four 16-train and two 32-train instances. No exact front exists at this size, so each grid is scored against the union of every non-dominated point found in that grid.
 
@@ -38,7 +38,7 @@ Unaided, my NSGA-II beats random search on all six instances and cannot be told 
 | First come, first served | 87.5 % | 6 / 6 | 54.2 % | 6 / 6 |
 | Earliest ready first | 87.5 % | 5 / 6 | 54.2 % | 5 / 6 |
 
-Sources: `results/union/table.md` and `results/union_seeded/table.md`. Unaided, both rules beat NSGA-II on all six instances and no evolutionary run reaches the planned order; the union front is almost entirely the two rule decisions. Seeded, NSGA-II beats both rules on five instances and ties on one. The two union references are built from different grids, so read each column pair within its grid: the table says who found the best known points, not how far anyone is from the true front.
+Sources: `results/union/table.md` and `results/union_seeded/table.md`. Unaided, five of the six union fronts are a single point, the planned order that both rules return, and no evolutionary run reaches it; on medium_03, the one instance with an IGD+, both rules beat NSGA-II. Seeded, NSGA-II beats both rules on IGD+ on all five instances with a multi-point union front, and every algorithm finds the single point of medium_04. Union scores are normalised by the union front's own ideal and nadir points. The two union references are built from different grids, so read each column pair within its grid: the table says who found the best known points, not how far anyone is from the true front.
 
 The commands that produce these four files are under [Reproducing the results](#reproducing-the-results): `exact`, then `experiment` with `configs/headline.yaml`, `configs/headline_seeded.yaml`, `configs/union.yaml` and `configs/union_seeded.yaml`, then `analyse` on each output directory.
 
@@ -138,15 +138,15 @@ The ZDT1 difference is about 0.0001 in IGD+ and uncorrected; I report it rather 
 
 ## Sensitivity to the assumed headway
 
-The 3 min minimum headway is the assumption most likely to move the fronts, so I reran the small-instance comparison with it at 2.4 min (-20 %) and 3.6 min (+20 %). Trains, weights and disruptions stay the same, the exact fronts are recomputed (all twelve proven, MILP equal to the simulator, enumeration agrees), and both grids use the headline seeds and budget. Neither headway is a whole minute, so `scale-headway` expresses those instances in 12 s units; normalised IGD+, hypervolume ratio and the share of exact points found do not depend on the unit.
+The 3 min minimum headway is the assumption most likely to move the fronts, so I reran the small-instance comparison with it at 2.4 min (-20 %) and 3.6 min (+20 %). Trains, weights and disruptions stay the same, the exact fronts are recomputed (all twelve proven, MILP equal to the simulator, enumeration agrees), and both grids use the headline seeds and budget. Neither headway is a whole minute, so `scale-headway` expresses those instances in 12 s units; normalised IGD+, hypervolume ratio and the share of exact points found do not depend on the unit, and a property test checks this.
 
 | Headway | Exact points per instance | NSGA-II unaided | pymoo NSGA-II unaided | pymoo NSGA-III unaided | First come, first served | NSGA-II runs that kept the planned order | NSGA-II vs FCFS, better / worse / no difference | Every evolutionary algorithm, seeded |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.4 min | 3, 2, 4, 1, 3, 2 | 54.4 % | 59.9 % | 59.5 % | 48.6 % | 85 / 180 | 1 / 1 / 4 | 100.0 % |
-| 3 min (headline) | 3, 2, 4, 1, 3, 2 | 52.0 % | 58.3 % | 59.0 % | 48.6 % | 82 / 180 | 0 / 1 / 5 | 100.0 % |
-| 3.6 min | 3, 2, 4, 1, 3, 2 | 48.9 % | 62.0 % | 61.7 % | 48.6 % | 76 / 180 | 0 / 1 / 5 | 100.0 % |
+| 2.4 min | 3, 2, 4, 1, 3, 2 | 54.4 % | 59.9 % | 59.5 % | 48.6 % | 85 / 180 | 1 / 0 / 4 | 100.0 % |
+| 3 min (headline) | 3, 2, 4, 1, 3, 2 | 52.0 % | 58.3 % | 59.0 % | 48.6 % | 82 / 180 | 0 / 0 / 5 | 100.0 % |
+| 3.6 min | 3, 2, 4, 1, 3, 2 | 48.9 % | 62.0 % | 61.7 % | 48.6 % | 76 / 180 | 0 / 0 / 5 | 100.0 % |
 
-Percentages are exact points found, pooled over six instances and 30 runs. Sources: `results/exact_headway_minus20/summary.csv`, `results/exact_headway_plus20/summary.csv`, and `table.md` in `results/small_exact_headway_minus20`, `results/small_exact_headway_minus20_seeded`, `results/small_exact_headway_plus20` and `results/small_exact_headway_plus20_seeded`. The weighted delay of the planned order on small_03 is 5,331 and 5,739 in 12 s units (1,066.2 and 1,147.8 passenger-minutes) against 1,107 at 3 min.
+Percentages are exact points found, pooled over six instances and 30 runs. The better / worse / no difference counts cover the five instances with an IGD+; small_04 has a single-point front at every headway. Sources: `results/exact_headway_minus20/summary.csv`, `results/exact_headway_plus20/summary.csv`, and `table.md` in `results/small_exact_headway_minus20`, `results/small_exact_headway_minus20_seeded`, `results/small_exact_headway_plus20` and `results/small_exact_headway_plus20_seeded`. The weighted delay of the planned order on small_03 is 5,331 and 5,739 in 12 s units (1,066.2 and 1,147.8 passenger-minutes) against 1,107 at 3 min.
 
 Front sizes, the planned order's place on every front and the unaided versus seeded contrast do not change over this range. Seeded random search finds 64.2 % of the points at both headways, as at 3 min. Within the unaided rows the differences between headways are a few percentage points, the same order as the differences between algorithms at one headway.
 
@@ -170,7 +170,8 @@ For +20 % use `--factor 1.2` and `plus20` in every path. Both directions togethe
 
 ## Limitations
 
-- The exact fronts are small: 1 to 4 points. With three integer objectives and 8 trains the trade-off space is coarse, and on small_04 the front is the planned order alone, which makes IGD+ there an absolute rather than normalised distance.
+- The exact fronts are small: 1 to 4 points. With three integer objectives and 8 trains the trade-off space is coarse. On small_04 the front is the planned order alone, so it has no normalised IGD+ or hypervolume and only the found columns describe it. The same holds for five of the six unaided union fronts and for medium_04 in the seeded union grid.
+- An objective with no range on the reference front (the reordering count on small_02 and small_06) is dropped from the normalisation, so a solution worse than the front only in that objective is not penalised by IGD+ or hypervolume. The found columns still count it as a miss.
 - Only origin delays and section blockages are modelled. Short-turning is not, and overtaking is only possible at the origin.
 - C3 shares the Atocha to Chamartín tunnel with C4 in reality; C4 trains are not modelled.
 - Every value the timetable does not give is an assumption. Running times, dwell times and the cancellation penalty (the gap to the next scheduled C3 departure) come from the GTFS feed; the rest does not:
