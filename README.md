@@ -27,6 +27,19 @@ Sources: `results/small_exact/table.md` (unaided) and `results/small_exact_seede
 
 Unaided, on the five instances with an IGD+, my NSGA-II beats random search on all five and cannot be told apart from pymoo's NSGA-II, NSGA-III or first come, first served on any. On small_04, whose front is the planned order alone, first come, first served returns that point and 15 of 30 unaided NSGA-II runs do. The planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs. Seeded, all three evolutionary algorithms return every exact point in all 180 runs, and NSGA-II beats seeded random search on all five instances with an IGD+.
 
+**When the final fronts tie: evaluations to recover the whole front.** The seeded grid is at ceiling on every final-front indicator, so it cannot rank the evolutionary algorithms. How soon each run first holds every exact point still can. The archive history stored in each run record has a checkpoint every 20 evaluations (one generation), so each count below is an upper bound at that spacing. Median [Q1, Q3] over 30 runs, seeded grid at 3 min headway:
+
+| Instance | Exact points | NSGA-II (this repo) | pymoo NSGA-II | pymoo NSGA-III | Random search |
+| --- | --- | --- | --- | --- | --- |
+| small_01 | 3 | 120 [120, 140] | 120 [100, 140] | 160 [120, 180] | never (30 of 30 runs) |
+| small_02 | 2 | 130 [105, 180] | 160 [125, 195] | 220 [180, 255] | never (30 of 30 runs) |
+| small_03 | 4 | 180 [145, 215] | 180 [145, 240] | 250 [205, 295] | never (30 of 30 runs) |
+| small_04 | 1 | 20 [20, 20] | 20 [20, 20] | 20 [20, 20] | 20 [20, 20] |
+| small_05 | 3 | 120 [85, 135] | 100 [80, 160] | 160 [125, 215] | never (30 of 30 runs) |
+| small_06 | 2 | 140 [120, 180] | 140 [100, 180] | 190 [180, 280] | 29 of 30 runs never |
+
+Source: `results/recovery/table.md`, which also holds the seeded grids at 2.4 and 3.6 min headway, produced by `uv run rail-resched recovery --runs results/small_exact_seeded results/small_exact_headway_minus20_seeded results/small_exact_headway_plus20_seeded --out results/recovery` (4 s, from the stored run records). Seeded NSGA-II needs 120 to 180 of its 1,000 evaluations in median. pymoo's NSGA-III has the highest median of the three evolutionary algorithms on all five multi-point instances at all three headways, 40 to 90 evaluations above my NSGA-II at 3 min. My NSGA-II and pymoo's are within 30 evaluations of each other in median everywhere, with overlapping quartiles. Seeded random search recovers a multi-point front in 3 of 450 runs. small_04's only point is the planned order, which seeding puts in the first population, so every algorithm has it at the first checkpoint. These are descriptive statistics; I did not run a test on them.
+
 **Medium and large instances, union fronts.** Four 16-train and two 32-train instances. No exact front exists at this size, so each grid is scored against the union of every non-dominated point found in that grid.
 
 | Algorithm | Unaided: union points found | Unaided: runs that kept the planned order | Seeded: union points found | Seeded: runs that kept the planned order |
@@ -115,6 +128,7 @@ All commands run from the repository root on CPU. Durations below are wall-clock
 | Headline grid | `uv run rail-resched experiment --config configs/headline.yaml --out results/small_exact --jobs 3` | 85 to 150 s |
 | Seeded grid | `uv run rail-resched experiment --config configs/headline_seeded.yaml --out results/small_exact_seeded --jobs 3` | similar to the headline grid |
 | Analysis | `uv run rail-resched analyse --run results/small_exact --figures docs/figures` | under 15 s per grid |
+| Recovery evaluations | `uv run rail-resched recovery --runs results/small_exact_seeded results/small_exact_headway_minus20_seeded results/small_exact_headway_plus20_seeded --out results/recovery` | 4 s |
 | Worked example | `uv run rail-resched solve --scenario instances/small_03.json --algo nsga2 --config configs/worked.yaml --out results/worked_small_03 --with-exact` | about 35 s |
 | Marey diagram | `uv run rail-resched plot --run results/worked_small_03 --kind marey --point 1 --out docs/figures/marey_small_03_reorder.png` | about 3 s |
 | Medium and large grid | `uv run rail-resched experiment --config configs/union.yaml --out results/union --jobs 3` | 3 min 47 s |
@@ -166,11 +180,12 @@ For +20 % use `--factor 1.2` and `plus20` in every path. Both directions togethe
 - **Unaided search misses the obvious point.** Started from random permutations, no evolutionary algorithm reliably finds the planned order at 1,000 evaluations: 82 of 180 NSGA-II runs on 8 trains, none on 16 and 32 trains. The headline tables show the cost and the fix.
 - **Random search** finds 1.5 % of the exact points on 8 trains. The decision space is too large for sampling at this budget.
 - **My first MILP** used big-M lateness rows for every pair of trains and stations and did not finish one 8-train instance in two minutes. Lateness per dispatch position solved all six in about 90 s (`docs/decisions.md`).
-- **NSGA-III** adds nothing measurable at three objectives here, as the brief expected.
+- **NSGA-III** adds nothing on the final fronts at three objectives here, as the brief expected, and once seeded it takes longer than either NSGA-II to recover the whole exact front.
 
 ## Limitations
 
 - The exact fronts are small: 1 to 4 points. With three integer objectives and 8 trains the trade-off space is coarse. On small_04 the front is the planned order alone, so it has no normalised IGD+ or hypervolume and only the found columns describe it. The same holds for five of the six unaided union fronts and for medium_04 in the seeded union grid.
+- Seeded, the 8-train exact benchmark saturates: every evolutionary run ends with the whole front, so IGD+, hypervolume and the found fraction no longer separate the algorithms. The recovery counts do, but only at a resolution of 20 evaluations and without a significance test. Harder exact instances (more trains, or scenarios where reordering matters more) would be the better fix.
 - An objective with no range on the reference front (the reordering count on small_02 and small_06) is dropped from the normalisation, so a solution worse than the front only in that objective is not penalised by IGD+ or hypervolume. The found columns still count it as a miss.
 - Only origin delays and section blockages are modelled. Short-turning is not, and overtaking is only possible at the origin.
 - C3 shares the Atocha to Chamartín tunnel with C4 in reality; C4 trains are not modelled.
