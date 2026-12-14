@@ -23,7 +23,7 @@ Every algorithm runs twice on the same instances with the same seeds and budget 
 | First come, first served | 48.6 % | 0.524 [0.500, 0.527] | 0.422 ± 0.120 | 6 / 6 | not rerun | n/a | n/a |
 | Earliest ready first | 48.6 % | 0.639 [0.500, 0.687] | 0.348 ± 0.167 | 3 / 6 | not rerun | n/a | n/a |
 
-Sources: `results/small_exact/table.md` (unaided) and `results/small_exact_seeded/table.md` (seeded); both have per-instance means, Vargha-Delaney A12 and Holm-adjusted p-values of a two-sided Mann-Whitney rank-sum test against my NSGA-II. IGD+ and HV ratio pool all runs on the five instances with more than one exact point; the found columns pool all six. The rules do not depend on seeding, so the seeded grid does not rerun them.
+Sources: `results/small_exact/table.md` (unaided) and `results/small_exact_seeded/table.md` (seeded); both have per-instance means, Vargha-Delaney A12 and Holm-adjusted p-values against my NSGA-II. Stochastic algorithms are compared with a two-sided Mann-Whitney rank-sum test; a rule runs once, so its single value is compared with the 30 NSGA-II runs by an exact two-sided sign test, and its A12 is the share of those runs that beat it (`docs/decisions.md`). IGD+ and HV ratio pool all runs on the five instances with more than one exact point; the found columns pool all six. The rules do not depend on seeding, so the seeded grid does not rerun them.
 
 Unaided, on the five instances with an IGD+, my NSGA-II beats random search on all five and cannot be told apart from pymoo's NSGA-II, NSGA-III or first come, first served on any. On small_04, whose front is the planned order alone, first come, first served returns that point and 15 of 30 unaided NSGA-II runs do. The planned order with no cancellations is on every exact front, and runs started from random permutations reach it in fewer than half of the runs. Seeded, all three evolutionary algorithms return every exact point in all 180 runs, and NSGA-II beats seeded random search on all five instances with an IGD+.
 
@@ -86,7 +86,7 @@ flowchart LR
     algos --> sim[Simulator: order + cancellations to timetable]
     sim --> obj[Three objectives]
     milp --> front[Exact front]
-    obj --> score[IGD+, HV, rank-sum, A12]
+    obj --> score[IGD+, HV, rank-sum and sign tests, A12]
     front --> score
 ```
 
@@ -146,7 +146,7 @@ The 3 min minimum headway is the assumption most likely to move the fronts, so I
 | 3 min (headline) | 3, 2, 4, 1, 3, 2 | 52.0 % | 58.3 % | 59.0 % | 48.6 % | 82 / 180 | 0 / 0 / 5 | 100.0 % |
 | 3.6 min | 3, 2, 4, 1, 3, 2 | 48.9 % | 62.0 % | 61.7 % | 48.6 % | 76 / 180 | 0 / 0 / 5 | 100.0 % |
 
-Percentages are exact points found, pooled over six instances and 30 runs. The better / worse / no difference counts cover the five instances with an IGD+; small_04 has a single-point front at every headway. Sources: `results/exact_headway_minus20/summary.csv`, `results/exact_headway_plus20/summary.csv`, and `table.md` in `results/small_exact_headway_minus20`, `results/small_exact_headway_minus20_seeded`, `results/small_exact_headway_plus20` and `results/small_exact_headway_plus20_seeded`. The weighted delay of the planned order on small_03 is 5,331 and 5,739 in 12 s units (1,066.2 and 1,147.8 passenger-minutes) against 1,107 at 3 min.
+Percentages are exact points found, pooled over six instances and 30 runs. The better / worse / no difference counts come from the Holm-corrected sign test of the 30 NSGA-II runs against the FCFS value and cover the five instances with an IGD+; small_04 has a single-point front at every headway. Sources: `results/exact_headway_minus20/summary.csv`, `results/exact_headway_plus20/summary.csv`, and `table.md` in `results/small_exact_headway_minus20`, `results/small_exact_headway_minus20_seeded`, `results/small_exact_headway_plus20` and `results/small_exact_headway_plus20_seeded`. The weighted delay of the planned order on small_03 is 5,331 and 5,739 in 12 s units (1,066.2 and 1,147.8 passenger-minutes) against 1,107 at 3 min.
 
 Front sizes, the planned order's place on every front and the unaided versus seeded contrast do not change over this range. Seeded random search finds 64.2 % of the points at both headways, as at 3 min. Within the unaided rows the differences between headways are a few percentage points, the same order as the differences between algorithms at one headway.
 
