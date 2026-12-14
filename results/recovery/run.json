@@ -1,0 +1,25 @@
+{
+  "command": "recovery",
+  "git_sha": "eb03b48c193f4dcc9e59b199fbd4a5c13aa0e2ed",
+  "packages": {
+    "highspy": "1.16.1",
+    "matplotlib": "3.11.2",
+    "numpy": "2.5.5",
+    "pydantic": "2.14.4",
+    "pymoo": "0.6.2",
+    "pyyaml": "6.0.4",
+    "rail-resched": "0.1.0",
+    "scipy": "1.18.1"
+  },
+  "records_git_sha": {
+    "results/small_exact_headway_minus20_seeded": "94f393935eea0dc735dc36e0268003ff0d45635b",
+    "results/small_exact_headway_plus20_seeded": "94f393935eea0dc735dc36e0268003ff0d45635b",
+    "results/small_exact_seeded": "a803e2a6fc5efb98a4337b50954c4319067845fc"
+  },
+  "runs": [
+    "results/small_exact_seeded",
+    "results/small_exact_headway_minus20_seeded",
+    "results/small_exact_headway_plus20_seeded"
+  ],
+  "tracked_tree_clean": true
+}
