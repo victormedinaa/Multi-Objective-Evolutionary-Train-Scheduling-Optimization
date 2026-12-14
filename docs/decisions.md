@@ -154,3 +154,13 @@ Options: a one-sample Wilcoxon signed-rank test of the 30 NSGA-II values against
 Choice: the exact two-sided sign test (`scipy.stats.binomtest` on the runs above and below the rule's value, runs equal to it dropped). Per-instance IGD+ of unaided NSGA-II is bimodal with a long right tail, so the symmetry the signed-rank test assumes does not hold. On small_02 at 3.6 min, 8 runs beat the rule, 15 lose and 7 tie; the signed-rank p is 0.0018, set by a few runs with IGD+ above 5, while the sign test gives 0.21. The sign test also matches the effect size already reported: A12 against a single value is the share of runs that beat it, ties counted half. Its p-values stay in the Holm family of their grid. Two stochastic algorithms are still compared with the rank-sum test.
 
 Consequence: earliest-ready-first loses its significant results on small_05 at 3 min, small_01 at 2.4 min and small_05 at 3.6 min, so its tally against NSGA-II becomes 0 / 0 / 5, 1 / 0 / 4 and 1 / 0 / 4. The FCFS tallies and every union-grid verdict are unchanged. The sign test has less power than the signed-rank test when its assumptions hold; with 30 runs it needs at least 21 on one side for a raw p below 0.05.
+
+## Evaluations to recover the exact front
+
+Context: seeded, every evolutionary run on the 8-train instances ends with the whole exact front, so IGD+, hypervolume and the found fraction tie and cannot rank the algorithms.
+
+Options: harder exact instances, a rerun with finer logging, or the archive history already stored in every run record (one checkpoint per evaluation batch, 20 evaluations).
+
+Choice: the stored history. A count is the first checkpoint whose archive contains every exact point, matched on equal objective vectors, so it is an upper bound at 20 evaluations. That is fine enough here: medians fall between 100 and 250. A run that never recovers the front is right-censored; quantiles are numpy's linear interpolation with censored runs sorted last, and a quantile that touches one is reported as not reached instead of being computed from the runs that did.
+
+Consequence: the recovery table separates NSGA-III from both NSGA-II implementations, which the final-front tables could not. It is descriptive; no test is run on it. Unlike IGD+, it does not drop flat objectives, because a point must match exactly.
