@@ -27,6 +27,7 @@ from rail_resched.experiment.analysis import (
 )
 from rail_resched.experiment.exact_batch import solve_exact_fronts
 from rail_resched.experiment.grid import load_experiment_config, run_grid
+from rail_resched.experiment.recovery_report import write_recovery
 from rail_resched.experiment.solve import read_front, solve_scenario
 from rail_resched.experiment.zdt_check import run_zdt_check
 from rail_resched.problem.instance import load_instance, save_instance
@@ -145,6 +146,13 @@ def analyse(args: argparse.Namespace) -> int:
         curves, config.algorithms, title, args.figures / f"convergence_{args.run.name}.png"
     )
     LOGGER.info("wrote %s", args.run / "table.md")
+    return 0
+
+
+def recovery(args: argparse.Namespace) -> int:
+    """Evaluations to recover the full exact front, from the history in stored run records."""
+    write_recovery(args.runs, args.out)
+    LOGGER.info("wrote %s", args.out / "table.md")
     return 0
 
 

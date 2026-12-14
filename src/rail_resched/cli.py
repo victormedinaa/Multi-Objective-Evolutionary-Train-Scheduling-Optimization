@@ -132,6 +132,17 @@ def _add_analyse(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> No
     p.set_defaults(handler=commands.analyse)
 
 
+def _add_recovery(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    p = sub.add_parser(
+        "recovery", help="evaluations until each run first holds the whole exact front"
+    )
+    p.add_argument(
+        "--runs", type=Path, nargs="+", required=True, help="grid output directories (exact)"
+    )
+    p.add_argument("--out", type=Path, default=Path("results/recovery"), help="output directory")
+    p.set_defaults(handler=commands.recovery)
+
+
 def _add_plot(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = sub.add_parser("plot", help="Marey diagram of a solve result")
     p.add_argument("--run", type=Path, required=True, help="solve output directory")
@@ -169,6 +180,7 @@ def build_parser() -> argparse.ArgumentParser:
         _add_solve,
         _add_experiment,
         _add_analyse,
+        _add_recovery,
         _add_plot,
         _add_validate_zdt,
     ):

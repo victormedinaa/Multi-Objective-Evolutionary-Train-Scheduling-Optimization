@@ -71,6 +71,14 @@ def test_smoke_grid_runs_resumes_and_analyses(tmp_path):
         assert len(list(csv.DictReader(handle))) == 2 * 6
     assert "| nsga2 |" in (run / "table.md").read_text()
     assert (tmp_path / "fig" / "convergence_grid.png").exists()
+    recovery = tmp_path / "recovery"
+    assert main(["recovery", "--runs", str(run), "--out", str(recovery)]) == 0
+    with (recovery / "recovery.csv").open() as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 2 * 4
+    assert {row["checkpoint_step"] for row in rows} == {"10"}
+    assert "| tiny_delay |" in (recovery / "table.md").read_text()
+    assert "tracked_tree_clean" in json.loads((recovery / "run.json").read_text())
 
 
 def test_make_scenario_reproduces_committed_instances(tmp_path):

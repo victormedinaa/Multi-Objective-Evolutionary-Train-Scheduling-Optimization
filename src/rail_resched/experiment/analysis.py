@@ -88,12 +88,13 @@ def reference_fronts(config: ExperimentConfig, run_dir: Path) -> dict[str, NDArr
 
 
 def _union_front(config: ExperimentConfig, run_dir: Path, name: str) -> NDArray[np.float64]:
-    points = [as_points(record.objectives) for record in _records(config, run_dir, name)]
+    points = [as_points(record.objectives) for record in instance_records(config, run_dir, name)]
     front, _ = unique_front(np.vstack(points))
     return front
 
 
-def _records(config: ExperimentConfig, run_dir: Path, name: str) -> list[RunRecord]:
+def instance_records(config: ExperimentConfig, run_dir: Path, name: str) -> list[RunRecord]:
+    """Every stored run on instance ``name``, algorithm by algorithm in config order."""
     records = []
     for algorithm in config.algorithms:
         runs = 1 if algorithm in DETERMINISTIC else config.runs
@@ -107,7 +108,7 @@ def score_runs(
     """Indicators of every stored run on every instance that has a reference front."""
     scores = []
     for name, front in fronts.items():
-        for record in _records(config, run_dir, name):
+        for record in instance_records(config, run_dir, name):
             points = as_points(record.objectives)
             result = score(points, front)
             scores.append(
@@ -192,7 +193,7 @@ def convergence(
         if len(front) == 1:
             continue
         curves: dict[tuple[str, int], list[float]] = {}
-        for record in _records(config, run_dir, name):
+        for record in instance_records(config, run_dir, name):
             for evaluations, points in record.history:
                 value = normalised_igd_plus(as_points(points), front)
                 curves.setdefault((record.algorithm, evaluations), []).append(value)

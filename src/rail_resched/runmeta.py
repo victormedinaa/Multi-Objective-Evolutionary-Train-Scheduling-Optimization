@@ -33,6 +33,26 @@ def git_sha() -> str | None:
     return result.stdout.strip()
 
 
+def tracked_tree_clean() -> bool | None:
+    """Whether tracked files match ``HEAD``; untracked files are ignored, ``None`` outside git."""
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        LOGGER.warning("git status unavailable")
+        return None
+    return result.stdout.strip() == ""
+
+
+def package_versions() -> dict[str, str | None]:
+    """Installed versions of the packages that can change results."""
+    return {name: _version_or_none(name) for name in TRACKED_PACKAGES}
+
+
 def write_run_metadata(config: BaseModel, seed: int, out_dir: Path) -> Path:
     """Write the resolved config, git SHA, seed and package versions to ``out_dir``.
 
@@ -46,7 +66,7 @@ def write_run_metadata(config: BaseModel, seed: int, out_dir: Path) -> Path:
         "config": config.model_dump(mode="json"),
         "seed": seed,
         "git_sha": git_sha(),
-        "packages": {name: _version_or_none(name) for name in TRACKED_PACKAGES},
+        "packages": package_versions(),
     }
     path = out_dir / "run.json"
     path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
