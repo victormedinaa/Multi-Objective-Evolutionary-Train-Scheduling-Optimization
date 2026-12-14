@@ -1,10 +1,11 @@
 """Score stored runs against reference fronts and build the result tables.
 
-Deterministic rules run once; for the statistics their value is repeated once per seed of the
-stochastic algorithms, which is what rerunning them would give. IGD+ and the hypervolume ratio
+Deterministic rules run once, so their single IGD+ value is a constant, not a sample: the runs of
+the baseline are compared with it by an exact sign test, and two stochastic algorithms by a
+two-sided rank-sum test. IGD+ and the hypervolume ratio
 are undefined (NaN) on an instance whose reference front is a single point; such an instance
-keeps its found fraction but is left out of the IGD+ and hypervolume columns, the rank-sum
-tests and the Holm family.
+keeps its found fraction but is left out of the IGD+ and hypervolume columns, the tests and
+the Holm family.
 """
 
 import csv
@@ -18,7 +19,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rail_resched.evaluation.indicators import normalised_igd_plus, score
-from rail_resched.evaluation.stats import a12, holm, rank_sum_p
+from rail_resched.evaluation.stats import a12, holm, rank_sum_p, sign_test_p
 from rail_resched.experiment.grid import ExperimentConfig, run_path
 from rail_resched.experiment.records import RunRecord, as_points, load_exact, load_run
 from rail_resched.pareto import unique_front
@@ -126,14 +127,14 @@ def score_runs(
 
 
 def summarise(config: ExperimentConfig, scores: list[RunScore]) -> list[CellSummary]:
-    """Mean and std per cell, A12 and Holm-corrected rank-sum p against the first algorithm."""
+    """Mean and std per cell, A12 and Holm-corrected p against the first algorithm."""
     baseline = config.algorithms[0]
     cells = []
     for name in dict.fromkeys(s.instance for s in scores):
-        reference = _values(scores, name, baseline, config.runs)
+        reference = _values(scores, name, baseline)
         for algorithm in config.algorithms:
             subset = [s for s in scores if s.instance == name and s.algorithm == algorithm]
-            values = _values(scores, name, algorithm, config.runs)
+            values = _values(scores, name, algorithm)
             cells.append(_cell(name, algorithm, subset, values, reference))
     compared = [i for i, c in enumerate(cells) if c.algorithm != baseline and not np.isnan(c.p_raw)]
     adjusted = holm([cells[i].p_raw for i in compared])
@@ -158,7 +159,7 @@ def _cell(
         hv_std=_std(hv),
         found_mean=float(np.mean([s.found_fraction for s in subset])),
         a12_vs_baseline=NAN if undefined else a12(values, reference),
-        p_raw=NAN if undefined else rank_sum_p(values, reference),
+        p_raw=NAN if undefined else _p_value(values, reference),
         p_holm=NAN if undefined else 1.0,
     )
 
@@ -167,9 +168,16 @@ def _std(values: list[float]) -> float:
     return float(np.std(values, ddof=1)) if len(values) > 1 else 0.0
 
 
-def _values(scores: list[RunScore], name: str, algorithm: str, runs: int) -> list[float]:
-    values = [s.igd_plus for s in scores if s.instance == name and s.algorithm == algorithm]
-    return values * runs if algorithm in DETERMINISTIC else values
+def _p_value(values: list[float], reference: list[float]) -> float:
+    if len(values) == 1:
+        return sign_test_p(reference, values[0])
+    if len(reference) == 1:
+        return sign_test_p(values, reference[0])
+    return rank_sum_p(values, reference)
+
+
+def _values(scores: list[RunScore], name: str, algorithm: str) -> list[float]:
+    return [s.igd_plus for s in scores if s.instance == name and s.algorithm == algorithm]
 
 
 def convergence(
@@ -228,9 +236,11 @@ def _aggregate_lines(
     lines = [
         f"Reference: {config.reference} front. Budget {config.search.max_evaluations} "
         f"evaluations, {config.runs} runs per stochastic algorithm, {instances} instances. "
-        f"Comparisons are against `{baseline}` (two-sided rank-sum on IGD+, Holm-corrected "
-        f"over all cells, alpha {SIGNIFICANCE}). A12 = P(algorithm IGD+ > {baseline} IGD+); "
-        f"above 0.5 means `{baseline}` is better. IGD+ and HV are computed on objectives "
+        f"Comparisons are against `{baseline}` on IGD+ (two-sided rank-sum, or an exact sign "
+        "test of its runs against the single value of a deterministic rule; Holm-corrected "
+        f"over all cells, alpha {SIGNIFICANCE}). A12 = P(algorithm IGD+ > {baseline} IGD+), "
+        f"for a rule the share of `{baseline}` runs below its value, ties counted half; above "
+        f"0.5 means `{baseline}` is better. IGD+ and HV are computed on objectives "
         "normalised by the reference front's ideal and nadir points; an objective with no "
         "range on the front is dropped. IGD+ is pooled as a median, per-instance means follow. "
         f"{_single_point_note(single)}",
