@@ -4,10 +4,12 @@ import numpy as np
 import pytest
 
 from rail_resched.evaluation.recovery import (
+    NEVER,
     censored_quantile,
     first_recovery,
     summarise_recovery,
 )
+from rail_resched.experiment.recovery_report import RecoveryRow, recovery_markdown
 
 FRONT = np.array([[192.0, 1.0, 0.0], [329.0, 0.0, 0.0]])
 
@@ -64,3 +66,19 @@ def test_summary_counts_runs_that_never_recovered():
 def test_invalid_quantile_input_raises(values, q):
     with pytest.raises(ValueError, match="at least one value"):
         censored_quantile(values, q)
+
+
+def test_table_marks_partial_and_total_misses():
+    def row(algorithm, never, median, q3):
+        return RecoveryRow("grid", "small_06", 2, algorithm, 30, never, median, 100.0, q3, 20)
+
+    table = recovery_markdown(
+        [
+            row("nsga2", 0, 140.0, 180.0),
+            row("half", 12, 300.0, NEVER),
+            row("random", 30, NEVER, NEVER),
+        ]
+    )
+    assert "| small_06 | 2 | 140 [100, 180] | 300 [100, not reached], 12 of 30 never |" in table
+    assert "never (30 of 30 runs) |" in table
+    assert "checkpoints every 20 evaluations" in table
