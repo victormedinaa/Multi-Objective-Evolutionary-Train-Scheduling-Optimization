@@ -10,6 +10,8 @@ Choice: the default is 60 s, a config field. Delay distributions need the delay 
 
 Consequence: the URL stays the default in `configs/collect.yaml`, so no fallback URL was needed.
 
+Status: accepted on 2026-12-14.
+
 ## Snapshot identity and idempotent restarts
 
 Context: the feed is cached for 30 s, so consecutive polls often return the same message.
@@ -57,9 +59,13 @@ Choice: route `10T0008C3` (Aranjuez to Madrid-Chamartín-Clara Campoamor) on ser
 
 Consequence: C3 shares the Atocha to Chamartín tunnel with C4, whose trains I do not model. Instances understate congestion on the last three sections. Trains of one direction run on their own track, so the other direction is ignored.
 
+Status: accepted on 2026-12-14.
+
 ## Infrastructure and scenario values are assumptions
 
-GTFS has no headways, block sections or platform counts, and I found no open source for them. The minimum headway (3 min), terminal platforms (2) and turnaround (15 min) in `configs/instances.yaml` are assumed values. The generator checks that the undisrupted timetable has zero delay under them. Delay magnitudes and blockage durations are also assumed scenario parameters, not observed delays. Passenger weights are uniform (1 per train and alighting station). A search of the data.renfe.com catalogue API on 2026-12-12 found `volumen-de-viajeros-por-franja-horaria-madrid` (CC BY 4.0, metadata dated 2020-04-01). It gives boardings and alightings per station and half-hour for 2018, keyed by codes that match the GTFS `stop_id` (for example 60103 Pinto). It does not split by line or direction, and Atocha, Sol and Nuevos Ministerios serve several lines. Turning it into per-train weights would need a direction split and a line split that I would have to assume, on 2018 data. I keep uniform weights and leave this source as an option for the author; `weights` is a config field.
+GTFS has no headways, block sections or platform counts, and I found no open source for them. The minimum headway (3 min), terminal platforms (2) and turnaround (15 min) in `configs/instances.yaml` are assumed values. The generator checks that the undisrupted timetable has zero delay under them. Delay magnitudes and blockage durations are also assumed scenario parameters, not observed delays. Passenger weights are uniform (1 per train and alighting station). A search of the data.renfe.com catalogue API on 2026-12-12 found `volumen-de-viajeros-por-franja-horaria-madrid` (CC BY 4.0, metadata dated 2020-04-01). It gives boardings and alightings per station and half-hour for 2018, keyed by codes that match the GTFS `stop_id` (for example 60103 Pinto). It does not split by line or direction, and Atocha, Sol and Nuevos Ministerios serve several lines. Turning it into per-train weights would need a direction split and a line split that I would have to assume, on 2018 data. I keep uniform weights; `weights` is a config field, so the 2018 counts can replace them without code changes.
+
+Status: accepted on 2026-12-14.
 
 ## Decisions and objectives
 
@@ -70,6 +76,8 @@ Options for deviation: total retiming (equals the delay term, because trains nev
 Choice: dispatch order at the origin, cancellation flags and implicit earliest retiming. Objectives are weighted delay with a passenger-weighted cancellation penalty, the number of cancellations, and reordered pairs. Short-turning is left out. In a one-direction model its benefit, a train returning earlier, lies outside the model, so it would only behave as a partial cancellation. Cancelling costs each passenger the scheduled gap to the next C3 departure (for the last train of the day, the gap to the first train next day under the same timetable).
 
 Consequence: three non-dominated points on a hand-built instance (`docs/model.md`). In blockage scenarios with identical trains, reordering gains nothing and the front collapses to two objectives.
+
+Status: accepted on 2026-12-14.
 
 ## Exact solver: highspy
 
@@ -86,6 +94,8 @@ Context: the dispatch order is one permutation for the whole line, with no overt
 Choice: a primary delay is a late departure from Aranjuez (late crew or rolling stock), known when the dispatcher fixes the order. A delay at an intermediate station could only be overtaken at a station with passing tracks, which needs infrastructure data I do not have.
 
 Consequence: the model cannot represent a train failing mid-route; blockages cover delays that arise downstream.
+
+Status: accepted on 2026-12-14.
 
 ## MILP formulation
 
@@ -107,6 +117,8 @@ Consequence: NSGA-II's numbers are slightly better than its final population alo
 
 Choice: 1,000 evaluations per run with population 20 (50 generations), about 0.9 % of the 109,601 decisions of an 8-train instance. PMX with pair probability 0.9, inversion with probability 0.3 per child, bit-flip 1/n, uniform crossover on bits, initial cancellation probability 1/n. Duplicate elimination is off in both NSGA-II implementations, as in Deb et al. (2002). These are reasonable defaults, not tuned values; the convergence curves show behaviour from 20 to 1,000 evaluations.
 
+Status: accepted on 2026-12-14.
+
 ## Normalisation for IGD+ and hypervolume
 
 Context: the first version divided an objective with zero range on the front by 1, so on small_04 (a single-point front) and in the flat third objective of small_02 and small_06 IGD+ mixed raw units into the normalised ones. Values then depended on the time unit and could not be compared across instances or with the 12 s sensitivity instances.
@@ -117,6 +129,8 @@ Choice: every IGD+ and hypervolume value is computed on objectives normalised by
 
 Consequence: IGD+ and the hypervolume ratio are unchanged when an objective is rescaled (a property test multiplies the weighted delay by 5, the 12 s unit) and comparable across instances. A solution worse than the front only in a dropped objective is not penalised; the found column still counts it as a miss. small_04 no longer enters the IGD+ tests, which removes the one instance where first come, first served beat unaided NSGA-II on IGD+; its found column carries that result instead. In the unaided union grid five of the six union fronts are the single planned-order point that both rules return, so only medium_03 is tested on IGD+ there; the found column shows that no evolutionary run reaches the other five.
 
+Status: accepted on 2026-12-14.
+
 ## Seeding with dispatching rules
 
 Context: the planned order (FCFS, no cancellation) is on every exact front, as the only decision with `f2 = f3 = 0`. In the headline grid, runs started from random genomes found it in about half the runs.
@@ -124,6 +138,8 @@ Context: the planned order (FCFS, no cancellation) is on every exact front, as t
 Choice: `seed_with_rules` puts the FCFS and earliest-ready-first decisions in the first population. Every grid exists twice, unaided and seeded, with the same seeds and budget, and the README leads with the paired contrast: it is the finding.
 
 Consequence: unaided search finds about half of each exact front and none of the planned-order points on 16 and 32 trains; seeded search finds every exact point. The rule rows are identical in both grids, so the seeded small grid does not rerun them.
+
+Status: accepted on 2026-12-14.
 
 ## Union reference on medium and large instances
 
