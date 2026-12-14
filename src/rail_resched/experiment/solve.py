@@ -69,6 +69,14 @@ def solve_scenario(
     return SolveOutcome(objectives, exact, scores)
 
 
+def score_line(scores: FrontScores) -> str:
+    """One-line report of a front's scores; a single-point exact front has no IGD+ or HV."""
+    found = f"exact points found {100 * scores.found_fraction:.0f} %"
+    if np.isnan(scores.igd_plus):
+        return f"single-point exact front: IGD+ and HV ratio undefined  {found}"
+    return f"IGD+ {scores.igd_plus:.3f}  HV ratio {scores.hv_ratio:.3f}  {found}"
+
+
 def read_front(run_dir: Path) -> dict[str, object]:
     """Read ``front.json`` from a ``solve`` output directory.
 
