@@ -101,9 +101,10 @@ def recovery_markdown(rows: Sequence[RecoveryRow]) -> str:
     lines = [
         "Evaluations until the archive first holds every point of the exact front: median "
         "[Q1, Q3] over runs, with the number of runs that never did within the budget. A "
-        "quantile that depends on such a run is 'not reached'. Counts are read at checkpoints "
-        f"every {max(r.checkpoint_step for r in rows)} evaluations, so each is an upper bound "
-        "at that spacing.",
+        "quantile that depends on such a run is 'not reached'; 'never' means no run did. "
+        "Counts are read at checkpoints every "
+        f"{max(r.checkpoint_step for r in rows)} evaluations, so each is an upper bound at "
+        "that spacing.",
     ]
     for grid in dict.fromkeys(r.grid for r in rows):
         own = [r for r in rows if r.grid == grid]
@@ -123,6 +124,8 @@ def recovery_markdown(rows: Sequence[RecoveryRow]) -> str:
 
 
 def _cell(row: RecoveryRow) -> str:
+    if row.never == row.runs:
+        return f"never ({row.runs} of {row.runs} runs)"
     text = f"{_number(row.median)} [{_number(row.q1)}, {_number(row.q3)}]"
     return f"{text}, {row.never} of {row.runs} never" if row.never else text
 
