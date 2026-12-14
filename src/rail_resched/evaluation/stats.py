@@ -1,9 +1,9 @@
-"""Rank-sum test, Holm correction and the Vargha-Delaney A12 effect size."""
+"""Rank-sum and sign tests, Holm correction and the Vargha-Delaney A12 effect size."""
 
 from collections.abc import Sequence
 
 import numpy as np
-from scipy.stats import mannwhitneyu
+from scipy.stats import binomtest, mannwhitneyu
 
 
 def a12(first: Sequence[float], second: Sequence[float]) -> float:
@@ -24,6 +24,21 @@ def rank_sum_p(first: Sequence[float], second: Sequence[float]) -> float:
     if np.ptp(np.concatenate([x, y])) == 0:
         return 1.0
     return float(mannwhitneyu(x, y, alternative="two-sided").pvalue)
+
+
+def sign_test_p(sample: Sequence[float], constant: float) -> float:
+    """Two-sided exact sign test of ``sample`` against a single fixed value.
+
+    For a deterministic algorithm that yields one value: each run of the stochastic algorithm is
+    one observation, the constant is not a sample. Runs equal to the constant are dropped; the
+    p-value is 1.0 when every run equals it.
+    """
+    x = np.asarray(sample, dtype=np.float64)
+    above = int((x > constant).sum())
+    below = int((x < constant).sum())
+    if above + below == 0:
+        return 1.0
+    return float(binomtest(above, above + below, 0.5).pvalue)
 
 
 def holm(p_values: Sequence[float]) -> list[float]:
