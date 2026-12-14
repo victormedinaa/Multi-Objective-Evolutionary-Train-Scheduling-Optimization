@@ -28,7 +28,7 @@ from rail_resched.experiment.analysis import (
 from rail_resched.experiment.exact_batch import solve_exact_fronts
 from rail_resched.experiment.grid import load_experiment_config, run_grid
 from rail_resched.experiment.recovery_report import write_recovery
-from rail_resched.experiment.solve import read_front, solve_scenario
+from rail_resched.experiment.solve import read_front, score_line, solve_scenario
 from rail_resched.experiment.zdt_check import run_zdt_check
 from rail_resched.problem.instance import load_instance, save_instance
 from rail_resched.problem.objectives import OBJECTIVE_NAMES
@@ -110,10 +110,7 @@ def solve(args: argparse.Namespace) -> int:
     _print_front("found", outcome.objectives)
     if outcome.exact is not None and outcome.scores is not None:
         _print_front("exact", outcome.exact)
-        print(
-            f"IGD+ {outcome.scores.igd_plus:.3f}  HV ratio {outcome.scores.hv_ratio:.3f}  "
-            f"exact points found {100 * outcome.scores.found_fraction:.0f} %"
-        )
+        print(score_line(outcome.scores))
     print(f"wrote {args.out / 'front.json'}")
     return 0
 

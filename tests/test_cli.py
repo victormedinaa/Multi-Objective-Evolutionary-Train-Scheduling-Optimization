@@ -7,6 +7,8 @@ import pytest
 
 from factories import line_instance
 from rail_resched.cli import main
+from rail_resched.evaluation.indicators import FrontScores
+from rail_resched.experiment.solve import score_line
 from rail_resched.problem.instance import Blockage, PrimaryDelay, save_instance
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,3 +105,11 @@ def test_scale_headway_writes_paired_instances(tmp_path):
         scaled = json.loads((out / path.name).read_text())
         assert scaled["infrastructure"]["headway_min"] == 12
         assert scaled["source"]["headway_factor"] == "4/5"
+
+
+def test_single_point_exact_front_reports_undefined_igd():
+    nan = float("nan")
+    line = score_line(FrontScores(igd_plus=nan, hv_ratio=nan, found_fraction=1.0))
+    assert line == "single-point exact front: IGD+ and HV ratio undefined  exact points found 100 %"
+    assert "nan" not in line
+    assert score_line(FrontScores(0.25, 0.5, 0.5)).startswith("IGD+ 0.250  HV ratio 0.500")
